@@ -10,8 +10,23 @@
     return Array.from(new Set(arr.filter(Boolean)));
   }
 
+  // Checks localStorage availability (blocked in some incognito/private modes)
+  const _lsAvailable = (function(){
+    try {
+      const testKey = '__ls_test__';
+      localStorage.setItem(testKey, '1');
+      localStorage.removeItem(testKey);
+      return true;
+    } catch { return false; }
+  })();
+
+  function lsGet(key, fallback){
+    if (!_lsAvailable) return fallback !== undefined ? fallback : null;
+    try { return localStorage.getItem(key); } catch { return fallback !== undefined ? fallback : null; }
+  }
+
   const storedOrigins = (()=>{
-    try { return JSON.parse(localStorage.getItem('api_origins')||'[]'); } catch { return []; }
+    try { return JSON.parse(lsGet('api_origins', '[]')); } catch { return []; }
   })();
 
   const configured = window.API_ORIGIN || window.location.origin;
@@ -84,7 +99,7 @@
 
   function getCustomCatalog(){
     try {
-      const raw = localStorage.getItem('CUSTOM_CATALOG_V1');
+      const raw = lsGet('CUSTOM_CATALOG_V1');
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       const categories = Array.isArray(parsed.categories) ? parsed.categories : [];
@@ -94,9 +109,9 @@
     } catch { return null; }
   }
 
-  // Читаем флаг локального режима из localStorage (удобство для редактора витрины)
+  // Read local-mode flag from localStorage; fall back to direct server requests if unavailable
   const LOCAL_USE_FLAG = (() => {
-    try { return localStorage.getItem('USE_LOCAL_DATA') === '1' || window.USE_LOCAL_DATA === true; } catch { return !!window.USE_LOCAL_DATA; }
+    return lsGet('USE_LOCAL_DATA') === '1' || window.USE_LOCAL_DATA === true;
   })();
 
   // Патчим глобальный fetch для путей, начинающихся с /api/
@@ -173,6 +188,11 @@
       if (isApi){
         // Если офлайн-режим не включен — маршрутизируем по доступным origins
         return await tryFetchAcrossOrigins(urlObj ? urlObj.pathname + urlObj.search : (typeof input === 'string' ? input : ''), newInit);
+      }
+
+      // Внешние API (github, google и т.д.) — без кастомных заголовков
+      if (urlObj && urlObj.origin !== window.location.origin) {
+        return await originalFetch(input, init);
       }
 
       // Для остальных запросов — как есть

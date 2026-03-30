@@ -9,8 +9,8 @@
     <link rel="stylesheet" href="desktop-styles-fixed.css">
     <link rel="stylesheet" href="dark-theme-improved.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@400;700&family=Dancing+Script:wght@400&display=swap" rel="stylesheet">
-    <script src="local-data.js"></script>
+    <link rel="stylesheet" href="/fonts/fonts.css">
+    <script src="local-data.js?v=9"></script>
     <script src="api-client.js"></script>
     <style>
         .delivery-payment {
@@ -179,131 +179,8 @@
                         <p class="terms__date">Последнее обновление: <span id="documents_last_update">24 июля 2025</span></p>
                 </div>
 
-                <div class="delivery-payment__section">
-                    <h2 class="delivery-payment__section-title">
-                        <i class="fas fa-info-circle"></i>
-                        Общие положения
-                    </h2>
-                    <p class="delivery-payment__text">
-                        ООО "Дамакс" (ИНН: <span id="company_inn">ИНН</span>, ОГРН: <span id="company_ogrn">ОГРН</span>) осуществляет доставку товаров в соответствии с настоящими условиями и законодательством РФ.
-                    </p>
-                </div>
-
-                <div class="delivery-payment__section">
-                    <h2 class="delivery-payment__section-title">
-                        <i class="fas fa-truck"></i>
-                        Способы доставки
-                    </h2>
-                    <p class="delivery-payment__text">
-                        Мы предлагаем несколько удобных способов доставки ваших заказов:
-                    </p>
-                    <ul class="delivery-payment__list">
-                        <li class="delivery-payment__list-item">Курьерская доставка по Москве и Санкт-Петербургу (1-2 дня)</li>
-                        <li class="delivery-payment__list-item">Доставка в пункты выдачи (2-4 дня)</li>
-                        <li class="delivery-payment__list-item">Почтовая доставка по России (3-7 дней)</li>
-                        <li class="delivery-payment__list-item">Экспресс-доставка (1-3 дня)</li>
-                    </ul>
-                </div>
-
-                <div class="delivery-payment__section">
-                    <h2 class="delivery-payment__section-title">
-                        <i class="fas fa-clock"></i>
-                        Сроки передачи товара
-                    </h2>
-                    <p class="delivery-payment__text">
-                        Срок передачи товара покупателю составляет:
-                    </p>
-                    <ul class="delivery-payment__list">
-                        <li class="delivery-payment__list-item">При наличии товара на складе - в течение 1 рабочего дня</li>
-                        <li class="delivery-payment__list-item">При заказе товара под заказ - в течение 7 рабочих дней</li>
-                        <li class="delivery-payment__list-item">При доставке в регионы - в течение 3-7 рабочих дней</li>
-                    </ul>
-                </div>
-
-                <div class="delivery-payment__section">
-                    <h2 class="delivery-payment__section-title">
-                        <i class="fas fa-credit-card"></i>
-                        Способы оплаты
-                    </h2>
-                    <div class="delivery-payment__methods">
-                        <div class="delivery-payment__method">
-                            <i class="fas fa-credit-card delivery-payment__method-icon"></i>
-                            <h3 class="delivery-payment__method-title">Банковской картой</h3>
-                            <p class="delivery-payment__method-description">Visa, MasterCard, МИР</p>
-                        </div>
-                        <div class="delivery-payment__method">
-                            <i class="fas fa-money-bill-wave delivery-payment__method-icon"></i>
-                            <h3 class="delivery-payment__method-title">Наличными</h3>
-                            <p class="delivery-payment__method-description">При получении заказа</p>
-                        </div>
-                        <div class="delivery-payment__method">
-                            <i class="fas fa-mobile-alt delivery-payment__method-icon"></i>
-                            <h3 class="delivery-payment__method-title">Электронными кошельками</h3>
-                            <p class="delivery-payment__method-description">ЮMoney, QIWI, WebMoney</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="delivery-payment__section">
-                    <h2 class="delivery-payment__section-title">
-                        <i class="fas fa-exclamation-circle"></i>
-                        Ответственность за задержку
-                    </h2>
-                    <p class="delivery-payment__text">
-                        В случае задержки доставки товара:
-                    </p>
-                    <ul class="delivery-payment__list">
-                        <li class="delivery-payment__list-item">При задержке более 7 дней - возврат 3% от стоимости заказа за каждый день просрочки</li>
-                        <li class="delivery-payment__list-item">При задержке более 30 дней - право на отказ от товара с полным возвратом средств</li>
-                        <li class="delivery-payment__list-item">Компенсация расходов на доставку при отказе от товара</li>
-                    </ul>
-                </div>
-
-                <div class="delivery-payment__section">
-                    <h2 class="delivery-payment__section-title">
-                        <i class="fas fa-info-circle"></i>
-                        Важная информация
-                    </h2>
-                    <ul class="delivery-payment__list">
-                        <li class="delivery-payment__list-item">Бесплатная доставка при заказе от 5000 рублей</li>
-                        <li class="delivery-payment__list-item">Возможность отслеживания статуса заказа</li>
-                        <li class="delivery-payment__list-item">Страхование отправлений</li>
-                        <li class="delivery-payment__list-item">Возможность выбора удобного времени доставки</li>
-                    </ul>
-                </div>
-
-                <div class="delivery-payment__section">
-                    <h2 class="delivery-payment__section-title">
-                        <i class="fas fa-file-alt"></i>
-                        Порядок предъявления претензий
-                    </h2>
-                    <p class="delivery-payment__text">
-                        Претензии по качеству и срокам доставки принимаются:
-                    </p>
-                    <ul class="delivery-payment__list">
-                        <li class="delivery-payment__list-item">В течение 7 дней с момента получения товара</li>
-                        <li class="delivery-payment__list-item">В письменной форме по адресу: <span id="company_actual_address">123456, г. Москва, ул. Примерная, д. 123</span></li>
-                        <li class="delivery-payment__list-item">По электронной почте: <span id="company_email">claims@damax.shop</span></li>
-                        <li class="delivery-payment__list-item">Через форму обратной связи на сайте</li>
-                    </ul>
-                    <p class="delivery-payment__text">
-                        Срок рассмотрения претензии - 10 рабочих дней с момента ее получения.
-                    </p>
-                </div>
-
-                <div class="delivery-payment__section">
-                    <h2 class="delivery-payment__section-title">
-                        <i class="fas fa-ban"></i>
-                        Условия отмены заказа
-                    </h2>
-                    <p class="delivery-payment__text">
-                        Заказ может быть отменен:
-                    </p>
-                    <ul class="delivery-payment__list">
-                        <li class="delivery-payment__list-item">До момента передачи в службу доставки - без комиссии</li>
-                        <li class="delivery-payment__list-item">После передачи в службу доставки - с удержанием фактических расходов</li>
-                        <li class="delivery-payment__list-item">При отказе при получении - с удержанием стоимости доставки</li>
-                    </ul>
+                <div id="deliveryPaymentContent">
+                    <!-- Разделы страницы "Доставка и оплата" будут загружены динамически -->
                 </div>
 
                 <a href="index.html" class="delivery-payment__back-link">
@@ -321,38 +198,147 @@
             once: true
         });
         
-        // Загружаем настройки компании
+        // Загружаем настройки и разделы страницы лениво с сервера (fallback localStorage)
         document.addEventListener('DOMContentLoaded', async function() {
             try {
-                const response = await fetch('/api/settings');
-                if (response.ok) {
-                    const settings = await response.json();
-                    
-                    // Обновляем данные на странице
-                    if (settings.company_inn) {
-                        document.getElementById('company_inn').textContent = settings.company_inn;
-                    }
-                    
-                    if (settings.company_ogrn) {
-                        document.getElementById('company_ogrn').textContent = settings.company_ogrn;
-                    }
-                    
-                    if (settings.company_actual_address) {
-                        document.getElementById('company_actual_address').textContent = settings.company_actual_address;
-                    }
-                    
-                    if (settings.company_email) {
-                        document.getElementById('company_email').textContent = settings.company_email;
-                    }
-                    
-                    if (settings.documents_last_update) {
-                        document.getElementById('documents_last_update').textContent = settings.documents_last_update;
+                let pageData = null;
+                if (typeof window.getSiteDataFromServer === 'function') {
+                    try { pageData = await window.getSiteDataFromServer(); } catch (e) {}
+                }
+
+                const documentsSettings = (pageData && pageData.documentsSettings) || JSON.parse(localStorage.getItem('documentsSettings') || '{}');
+                const deliveryPaymentSections = (pageData && pageData.deliveryPaymentSections) || JSON.parse(localStorage.getItem('deliveryPaymentSections') || '[]');
+                
+                // Обновляем дату последнего обновления
+                if (documentsSettings.documents_last_update) {
+                    const updateElement = document.getElementById('documents_last_update');
+                    if (updateElement) updateElement.textContent = documentsSettings.documents_last_update;
+                }
+                
+                // Загружаем разделы страницы "Доставка и оплата"
+                const contentContainer = document.getElementById('deliveryPaymentContent');
+                if (contentContainer) {
+                    if (deliveryPaymentSections.length > 0) {
+                        // Рендерим сохраненные разделы
+                        renderDeliveryPaymentSections(deliveryPaymentSections);
+                    } else {
+                        // Показываем дефолтный контент, если разделы не сохранены
+                        contentContainer.innerHTML = getDefaultDeliveryPaymentContent();
                     }
                 }
             } catch (error) {
-                console.error('Ошибка при загрузке настроек компании:', error);
+                console.error('Ошибка при загрузке страницы "Доставка и оплата":', error);
             }
         });
+        
+        // Функция для рендеринга разделов страницы "Доставка и оплата"
+        function renderDeliveryPaymentSections(sections) {
+            const container = document.getElementById('deliveryPaymentContent');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            sections.forEach(section => {
+                if (!section.title && !section.content) return;
+                
+                const sectionElement = document.createElement('div');
+                sectionElement.className = 'delivery-payment__section';
+                
+                // Создаем заголовок
+                const titleElement = document.createElement('h2');
+                titleElement.className = 'delivery-payment__section-title';
+                
+                // Определяем иконку в зависимости от заголовка
+                let icon = 'fas fa-info-circle';
+                if (section.title.toLowerCase().includes('доставк')) {
+                    icon = 'fas fa-truck';
+                } else if (section.title.toLowerCase().includes('оплат')) {
+                    icon = 'fas fa-credit-card';
+                }
+                
+                titleElement.innerHTML = `<i class="${icon}"></i> ${section.title || 'Раздел'}`;
+                sectionElement.appendChild(titleElement);
+                
+                // Обрабатываем контент: разбиваем на абзацы и списки
+                const paragraphs = section.content.split('\n\n');
+                paragraphs.forEach(para => {
+                    if (!para.trim()) return;
+                    
+                    const lines = para.split('\n');
+                    const isList = lines.some(line => line.trim().startsWith('-'));
+                    
+                    if (isList) {
+                        // Создаем список
+                        const listElement = document.createElement('ul');
+                        listElement.className = 'delivery-payment__list';
+                        
+                        lines.forEach(line => {
+                            const trimmed = line.trim();
+                            if (trimmed.startsWith('-')) {
+                                const listItem = document.createElement('li');
+                                listItem.className = 'delivery-payment__list-item';
+                                listItem.textContent = trimmed.substring(1).trim();
+                                listElement.appendChild(listItem);
+                            } else if (trimmed) {
+                                // Если строка не начинается с дефиса, но есть текст - добавляем как параграф
+                                const textElement = document.createElement('p');
+                                textElement.className = 'delivery-payment__text';
+                                textElement.innerHTML = trimmed.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color: var(--accent-primary);">$1</a>');
+                                sectionElement.appendChild(textElement);
+                            }
+                        });
+                        
+                        sectionElement.appendChild(listElement);
+                    } else {
+                        // Создаем параграф
+                        const textElement = document.createElement('p');
+                        textElement.className = 'delivery-payment__text';
+                        textElement.innerHTML = para.replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color: var(--accent-primary);">$1</a>');
+                        sectionElement.appendChild(textElement);
+                    }
+                });
+                
+                container.appendChild(sectionElement);
+            });
+        }
+        
+        // Функция для получения дефолтного контента
+        function getDefaultDeliveryPaymentContent() {
+            return `
+                <div class="delivery-payment__section">
+                    <h2 class="delivery-payment__section-title">
+                        <i class="fas fa-truck"></i>
+                        Способы доставки
+                    </h2>
+                    <p class="delivery-payment__text">
+                        ООО "ДАМАКС" предлагает несколько удобных способов доставки ваших заказов:
+                    </p>
+                    <ul class="delivery-payment__list">
+                        <li class="delivery-payment__list-item">Курьерская доставка по Москве и Санкт-Петербургу (1-2 дня)</li>
+                        <li class="delivery-payment__list-item">Доставка в пункты выдачи (2-4 дня)</li>
+                        <li class="delivery-payment__list-item">Почтовая доставка по России (3-7 дней)</li>
+                    </ul>
+                </div>
+                <div class="delivery-payment__section">
+                    <h2 class="delivery-payment__section-title">
+                        <i class="fas fa-credit-card"></i>
+                        Способы оплаты
+                    </h2>
+                    <div class="delivery-payment__methods">
+                        <div class="delivery-payment__method">
+                            <i class="fas fa-credit-card delivery-payment__method-icon"></i>
+                            <h3 class="delivery-payment__method-title">Банковской картой</h3>
+                            <p class="delivery-payment__method-description">Visa, MasterCard, МИР</p>
+                        </div>
+                        <div class="delivery-payment__method">
+                            <i class="fas fa-money-bill-wave delivery-payment__method-icon"></i>
+                            <h3 class="delivery-payment__method-title">Наличными</h3>
+                            <p class="delivery-payment__method-description">При получении заказа</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
     </script>
     <script>
     (async function() {

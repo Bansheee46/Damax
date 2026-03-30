@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Администрирование сайта</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Библиотека для работы с Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         :root {
             --primary-color: #BCB88A;
@@ -16,7 +18,7 @@
             --bg-secondary: #F8F8F8;
             --border-color: #E0E0E0;
             --success-color: #22c55e;
-            --error-color: #ef4444;
+            --error-color: #C9897B;
             --warning-color: #f59e0b;
         }
 
@@ -168,6 +170,80 @@
             box-shadow: 0 0 0 3px rgba(188, 184, 138, 0.2);
         }
 
+        /* Стили для красивых чекбоксов */
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            transition: all 0.3s ease;
+            margin-bottom: 0;
+        }
+
+        .checkbox-label:hover {
+            border-color: var(--primary-color);
+            background: rgba(188, 184, 138, 0.05);
+        }
+
+        .custom-checkbox {
+            display: none;
+        }
+
+        .checkbox-custom {
+            position: relative;
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            background: white;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .custom-checkbox:checked + .checkbox-custom {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .custom-checkbox:checked + .checkbox-custom::after {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 3px;
+            width: 6px;
+            height: 12px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .checkbox-text {
+            font-weight: 500;
+            color: var(--text-primary);
+            user-select: none;
+            display: flex;
+            align-items: center;
+        }
+
+        #discountFieldWrapper {
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
         .btn {
             background: var(--primary-color);
             color: white;
@@ -200,7 +276,7 @@
         }
 
         .btn-danger:hover {
-            background: #dc2626;
+            background: #C9897B;
         }
 
         .items-list {
@@ -475,6 +551,457 @@
                 text-align: left;
             }
         }
+        
+        /* Стили для социальных сетей */
+        .social-network-group {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: var(--bg-primary);
+            transition: all 0.3s ease;
+        }
+        
+        .social-network-group:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(188, 184, 138, 0.1);
+        }
+        
+        .social-network-group label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .social-network-group input[type="url"] {
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px 12px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .social-network-group input[type="url"]:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(188, 184, 138, 0.1);
+        }
+        
+        .social-network-group .btn {
+            white-space: nowrap;
+            transition: all 0.3s ease;
+        }
+        
+        .social-network-group .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #C9897B, #BCB88A) !important;
+            color: white !important;
+            border: none !important;
+        }
+        
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #BCB88A, #C9897B) !important;
+        }
+        
+        /* Анимации для кнопок */
+        .btn {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* Стили для предпросмотра */
+        .preview-modal {
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Стили для карточек категорий */
+        .card {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color);
+        }
+
+        .card h3 {
+            margin: 0 0 15px 0;
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* Стили для модулей способов доставки и оплаты */
+        .method-item {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            transition: all 0.3s ease;
+        }
+        
+        .method-item:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(188, 184, 138, 0.1);
+        }
+        
+        .method-item-number {
+            background: var(--primary-color);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        
+        .method-item-content {
+            flex: 1;
+        }
+        
+        .method-item-content label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+        
+        .method-item-content input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .method-item-content input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(188, 184, 138, 0.1);
+        }
+        
+        .method-item-actions {
+            display: flex;
+            align-items: flex-start;
+            gap: 5px;
+        }
+        
+        .btn-remove-method {
+            background: var(--error-color);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn-remove-method:hover {
+            background: #C9897B;
+            transform: translateY(-2px);
+        }
+        
+        .payment-method-item {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .payment-method-item {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Стили для редактора политики конфиденциальности */
+        .privacy-section {
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .privacy-section:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 12px rgba(188, 184, 138, 0.15);
+        }
+        
+        .privacy-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--bg-secondary);
+        }
+        
+        .privacy-section-number {
+            background: var(--primary-color);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        
+        .privacy-section-title-input {
+            flex: 1;
+            margin: 0 15px;
+            padding: 12px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            transition: border-color 0.3s ease;
+        }
+        
+        .privacy-section-title-input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(188, 184, 138, 0.1);
+        }
+        
+        .privacy-section-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .privacy-section-content {
+            margin-top: 20px;
+        }
+        
+        .privacy-section-content textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.8;
+            color: var(--text-primary);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+        
+        .privacy-section-content textarea:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(188, 184, 138, 0.1);
+        }
+        
+        .privacy-section-content .help-text {
+            margin-top: 10px;
+            padding: 10px 15px;
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        
+        .privacy-section-content .help-text i {
+            color: var(--primary-color);
+            margin-right: 5px;
+        }
+        
+        .btn-remove-section {
+            background: var(--error-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-remove-section:hover {
+            background: #C9897B;
+            transform: translateY(-2px);
+        }
+        
+        .btn-move-section {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-move-section:hover {
+            background: #b87a6a;
+            transform: translateY(-2px);
+        }
+        
+        .btn-move-section:disabled {
+            background: var(--border-color);
+            color: var(--text-secondary);
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        @media (max-width: 768px) {
+            .privacy-section-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 15px;
+            }
+            
+            .privacy-section-number {
+                align-self: center;
+            }
+            
+            .privacy-section-title-input {
+                margin: 0;
+            }
+            
+            .privacy-section-actions {
+                justify-content: space-between;
+            }
+        }
+        
+        /* Стили для загрузки изображений */
+        .image-upload-toggle {
+            flex: 1;
+            padding: 10px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .image-upload-toggle:hover {
+            border-color: var(--primary-color);
+            background: rgba(188, 184, 138, 0.1);
+        }
+        
+        .image-upload-toggle.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .image-input-wrapper {
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .image-preview {
+            position: relative;
+            margin-top: 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            background: var(--bg-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+        }
+        
+        .image-preview img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 6px;
+            object-fit: contain;
+        }
+        
+        .image-preview-remove {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--error-color);
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .image-preview-remove:hover {
+            background: #C9897B;
+            transform: scale(1.1);
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
     </style>
 </head>
 <body>
@@ -492,10 +1019,25 @@
                 <i class="fas fa-box"></i> Товары
             </button>
             <button class="tab-button" data-tab="categories">
-                <i class="fas fa-tags"></i> Категории
+                <i class="fas fa-th-large"></i> Категории
             </button>
-            <button class="tab-button" data-tab="subcategories">
-                <i class="fas fa-layer-group"></i> Подкатегории
+            <button class="tab-button" data-tab="documents">
+                <i class="fas fa-file-contract"></i> Документы
+            </button>
+            <button class="tab-button" data-tab="privacy-policy">
+                <i class="fas fa-user-shield"></i> Политика конфиденциальности
+            </button>
+            <button class="tab-button" data-tab="delivery-payment">
+                <i class="fas fa-truck"></i> Доставка и оплата
+            </button>
+            <button class="tab-button" data-tab="about-company">
+                <i class="fas fa-building"></i> О компании
+            </button>
+            <button class="tab-button" data-tab="advantages">
+                <i class="fas fa-award"></i> Преимущества
+            </button>
+            <button class="tab-button" data-tab="info-panel">
+                <i class="fas fa-info-circle"></i> Информационная панель
             </button>
             <button class="tab-button" data-tab="settings">
                 <i class="fas fa-tools"></i> Настройки
@@ -520,22 +1062,81 @@
                         <input type="number" id="productPrice" min="0" step="0.01" required>
                     </div>
                     <div class="form-group">
+                        <label for="productSku">Артикул</label>
+                        <input type="text" id="productSku">
+                    </div>
+                    <div class="form-group">
+                        <label for="productStock">Количество в наличии</label>
+                        <input type="number" id="productStock" min="0" step="1" value="0" placeholder="0">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="productDescription">Описание</label>
+                        <textarea id="productDescription" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
                         <label for="productCategory">Категория</label>
                         <select id="productCategory" required>
                             <option value="">Выберите категорию</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label for="productSku">Артикул</label>
-                        <input type="text" id="productSku">
+                        <label for="productSubcategory">Подкатегория</label>
+                        <select id="productSubcategory">
+                            <option value="">Выберите подкатегорию (необязательно)</option>
+                        </select>
                     </div>
                     <div class="form-group full-width">
-                        <label for="productDescription">Описание</label>
-                        <textarea id="productDescription" rows="3"></textarea>
+                        <label for="productImage">Изображение товара</label>
+                        
+                        <!-- Переключатель способа загрузки -->
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <button type="button" class="image-upload-toggle active" data-mode="url" onclick="toggleImageUploadMode('url')">
+                                <i class="fas fa-link"></i> URL ссылка
+                            </button>
+                            <button type="button" class="image-upload-toggle" data-mode="file" onclick="toggleImageUploadMode('file')">
+                                <i class="fas fa-upload"></i> Загрузить файл
+                            </button>
+                        </div>
+                        
+                        <!-- Поле для URL -->
+                        <div id="productImageUrlWrapper" class="image-input-wrapper">
+                            <input type="url" id="productImage" placeholder="https://example.com/image.jpg">
+                        </div>
+                        
+                        <!-- Поле для загрузки файла -->
+                        <div id="productImageFileWrapper" class="image-input-wrapper" style="display: none;">
+                            <input type="file" id="productImageFile" accept="image/*" style="display: none;" onchange="handleImageFileSelect(event)">
+                            <button type="button" class="btn btn-secondary" onclick="document.getElementById('productImageFile').click()" style="width: 100%; margin-bottom: 10px;">
+                                <i class="fas fa-folder-open"></i> Выбрать файл
+                            </button>
+                            <div id="productImagePreview" class="image-preview" style="display: none;">
+                                <img id="productImagePreviewImg" src="" alt="Предпросмотр">
+                                <button type="button" class="image-preview-remove" onclick="removeImagePreview()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="form-group full-width">
-                        <label for="productImage">URL изображения</label>
-                        <input type="url" id="productImage" placeholder="https://example.com/image.jpg">
+                    <div class="form-group">
+                        <label class="checkbox-label" for="productHasDiscount">
+                            <input type="checkbox" id="productHasDiscount" class="custom-checkbox">
+                            <span class="checkbox-custom"></span>
+                            <span class="checkbox-text">Добавить скидку</span>
+                        </label>
+                        <div id="discountFieldWrapper" style="display: none; margin-top: 10px;">
+                            <label for="productDiscount">Скидка (%)</label>
+                            <input type="number" id="productDiscount" min="0" max="100" step="0.01" placeholder="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label" for="productPopular">
+                            <input type="checkbox" id="productPopular" class="custom-checkbox">
+                            <span class="checkbox-custom"></span>
+                            <span class="checkbox-text">
+                                <i class="fas fa-star" style="color: #f39c12; margin-right: 5px;"></i>
+                                Популярный товар
+                            </span>
+                        </label>
                     </div>
                 </div>
                 <button type="submit" class="btn">
@@ -543,6 +1144,190 @@
                     Добавить товар
                 </button>
             </form>
+
+            <!-- Управление товарами -->
+            <div class="card" style="margin-top: 20px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border: none;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px;">
+                    <div style="flex: 1; min-width: 250px;">
+                        <h3 style="margin-bottom: 8px; color: white; display: flex; align-items: center; gap: 10px;">
+                            <i class="fas fa-exclamation-triangle" style="font-size: 24px;"></i>
+                            <span>Опасные операции</span>
+                        </h3>
+                        <p style="color: rgba(255,255,255,0.9); font-size: 14px; margin: 0;">
+                            Удаление товаров и категорий из каталога
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button type="button" class="btn" onclick="window.siteAdmin.deleteAllProducts()" 
+                                style="background: white; color: #ef4444; font-weight: 600; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                            <i class="fas fa-trash-alt"></i>
+                            Удалить все товары
+                        </button>
+                        <button type="button" class="btn" onclick="window.siteAdmin.deleteAllCategories()" 
+                                style="background: white; color: #ef4444; font-weight: 600; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                            <i class="fas fa-folder-minus"></i>
+                            Удалить все категории
+                        </button>
+                        <button type="button" class="btn" onclick="window.siteAdmin.showProductDeleteDialog()" 
+                                style="background: white; color: #ef4444; font-weight: 600; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                            <i class="fas fa-check-square"></i>
+                            Выборочное удаление
+                        </button>
+                    </div>
+                </div>
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 2px solid rgba(255,255,255,0.3);">
+                    <p style="color: rgba(255,255,255,0.9); font-size: 13px; margin: 0;">
+                        <i class="fas fa-info-circle"></i> 
+                        <strong>Внимание:</strong> Эти операции удалят данные без возможности восстановления. 
+                        Рекомендуется сделать резервную копию перед удалением.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Импорт из Excel -->
+            <div class="card" style="margin-top: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px;">
+                    <div style="flex: 1; min-width: 250px;">
+                        <h3 style="margin-bottom: 8px; color: white; display: flex; align-items: center; gap: 10px;">
+                            <i class="fas fa-file-excel" style="font-size: 24px;"></i>
+                            <span>Массовый импорт товаров</span>
+                        </h3>
+                        <p style="color: rgba(255,255,255,0.9); font-size: 14px; margin: 0;">
+                            Скачайте каталог товаров в Excel, отредактируйте и загрузите обратно для обновления
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="file" id="excelFileInput" accept=".xlsx, .xls" style="display: none;" onchange="window.siteAdmin.handleExcelImport(event)">
+                        <button type="button" class="btn" onclick="window.siteAdmin.exportProductsToExcel()" 
+                                style="background: rgba(34, 197, 94, 0.9); color: white; font-weight: 600; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                            <i class="fas fa-file-export"></i>
+                            Скачать каталог
+                        </button>
+                        <button type="button" class="btn" onclick="document.getElementById('excelFileInput').click()" 
+                                style="background: white; color: #667eea; font-weight: 600; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                            <i class="fas fa-upload"></i>
+                            Загрузить файл
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="window.siteAdmin.downloadExcelTemplate()" 
+                                style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white;">
+                            <i class="fas fa-download"></i>
+                            Шаблон
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Прогресс импорта -->
+                <div id="importProgress" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 2px solid rgba(255,255,255,0.3);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <span style="color: white; font-weight: 600;">Импортировано:</span>
+                        <span id="importProgressText" style="color: white; font-weight: bold;">0 / 0</span>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.3); border-radius: 10px; height: 20px; overflow: hidden;">
+                        <div id="importProgressBar" style="background: linear-gradient(90deg, #22c55e 0%, #10b981 100%); height: 100%; width: 0%; transition: width 0.3s ease; border-radius: 10px;"></div>
+                    </div>
+                    <div id="importResults" style="margin-top: 15px; color: white; font-size: 14px;">
+                        <!-- Результаты импорта -->
+                    </div>
+                </div>
+
+                <!-- Инструкция по формату файла -->
+                <div style="margin-top: 20px; padding-top: 20px; border-top: 2px solid rgba(255,255,255,0.3);">
+                    <details style="color: white;">
+                        <summary style="cursor: pointer; font-weight: 600; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 6px; user-select: none;">
+                            <i class="fas fa-info-circle"></i> Формат Excel файла
+                        </summary>
+                        <div style="margin-top: 15px; padding: 15px; background: rgba(255,255,255,0.1); border-radius: 6px; font-size: 14px;">
+                            <p style="margin-bottom: 10px;"><strong>Поддерживаются 3 формата Excel файлов:</strong></p>
+                            
+                            <div style="margin-bottom: 15px; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 4px;">
+                                <p style="margin: 0 0 8px 0; font-weight: 600;"><i class="fas fa-table"></i> ФОРМАТ 1: ПОЛНЫЙ (с заголовками)</p>
+                                <ul style="padding-left: 20px; margin: 0; line-height: 1.6; font-size: 13px;">
+                                    <li><strong>Название</strong> - название товара (обязательно)</li>
+                                    <li><strong>Артикул</strong> - артикул товара</li>
+                                    <li><strong>Цена</strong> - цена товара в рублях (обязательно)</li>
+                                    <li><strong>Количество</strong> - количество на складе</li>
+                                    <li><strong>Категория</strong> - название категории</li>
+                                    <li><strong>Подкатегория, Описание, Изображение, Скидка, Популярный</strong> - опционально</li>
+                                </ul>
+                            </div>
+
+                            <div style="margin-bottom: 15px; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 4px;">
+                                <p style="margin: 0 0 8px 0; font-weight: 600;"><i class="fas fa-file-alt"></i> ФОРМАТ 2: РАСШИРЕННЫЕ ЗАГОЛОВКИ</p>
+                                <ul style="padding-left: 20px; margin: 0; line-height: 1.6; font-size: 13px;">
+                                    <li><strong>Название товара</strong> - полное описание</li>
+                                    <li><strong>Артикул</strong> - код товара (любой формат)</li>
+                                    <li><strong>Цена</strong> - формат: 10,000.0 ₽</li>
+                                    <li><strong>Количество в наличии</strong> - остаток</li>
+                                    <li><strong>Категория</strong> - группа товара</li>
+                                </ul>
+                                <p style="margin: 8px 0 0 0; font-size: 12px; opacity: 0.9;">
+                                    Идеально для прайс-листов и каталогов запчастей
+                                </p>
+                            </div>
+
+                            <div style="margin-bottom: 15px; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 4px;">
+                                <p style="margin: 0 0 8px 0; font-weight: 600;"><i class="fas fa-list-ol"></i> ФОРМАТ 3: УПРОЩЕННЫЙ (по порядку)</p>
+                                <p style="margin: 0 0 8px 0; font-size: 13px;">Данные без заголовков, слева направо:</p>
+                                <ol style="padding-left: 20px; margin: 0; line-height: 1.6; font-size: 13px;">
+                                    <li><strong>Название</strong> товара</li>
+                                    <li><strong>Артикул</strong> (может содержать спецсимволы)</li>
+                                    <li><strong>Цена</strong> (формат: 10,000₽ или 10000 или 10 000)</li>
+                                    <li><strong>Количество</strong> в наличии</li>
+                                    <li><strong>Категория</strong></li>
+                                </ol>
+                                <p style="margin: 8px 0 0 0; font-size: 12px; opacity: 0.9;">
+                                    Пример: "Смартфон Samsung" | "SM-G991" | "45,000₽" | "15" | "Электроника"
+                                </p>
+                            </div>
+
+                            <div style="margin-top: 10px; padding: 10px; background: rgba(52,211,153,0.2); border-radius: 4px; border-left: 3px solid #34d399;">
+                                <p style="margin: 0 0 5px 0; font-weight: 600;"><i class="fas fa-ruble-sign"></i> Поддерживаемые форматы цен:</p>
+                                <ul style="padding-left: 20px; margin: 0; font-size: 13px; line-height: 1.5;">
+                                    <li><code>10,000₽</code> - с запятой и символом рубля</li>
+                                    <li><code>10,000.0 ₽</code> - запятая+точка+пробел (прайс-листы)</li>
+                                    <li><code>10000</code> - простое число</li>
+                                    <li><code>10 000</code> - с пробелами</li>
+                                    <li><code>10000.50</code> - с копейками</li>
+                                    <li><code>10,000.50₽</code> - комбинированный формат</li>
+                                </ul>
+                            </div>
+
+                            <p style="margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.15); border-radius: 4px;">
+                                <i class="fas fa-lightbulb"></i> <strong>Совет:</strong> Скачайте шаблон - он содержит примеры обоих форматов и подробную инструкцию.
+                            </p>
+                            <div style="margin-top: 10px; padding: 10px; background: rgba(255,165,0,0.2); border-radius: 4px; border-left: 3px solid #ffa500;">
+                                <p style="margin: 0 0 5px 0;"><i class="fas fa-exclamation-triangle"></i> <strong>Ограничения импорта:</strong></p>
+                                <ul style="padding-left: 20px; margin: 5px 0; font-size: 13px; line-height: 1.6;">
+                                    <li><strong>До 500 товаров:</strong> быстрый импорт (~30 секунд)</li>
+                                    <li><strong>500-1000 товаров:</strong> импорт ~1-2 минуты</li>
+                                    <li><strong>1000-3000 товаров:</strong> импорт 3-5 минут</li>
+                                    <li><strong>Более 3000 товаров:</strong> риск переполнения хранилища</li>
+                                </ul>
+                                <p style="margin: 5px 0 0 0; font-size: 13px;">
+                                    💡 Для больших каталогов (5000+) импортируйте данные порциями.
+                                </p>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Поиск товаров -->
+            <div style="margin: 30px 0 20px 0;">
+                <div style="position: relative; max-width: 600px;">
+                    <input 
+                        type="text" 
+                        id="productSearchInput" 
+                        placeholder="🔍 Поиск товаров по названию, артикулу или описанию..." 
+                        style="width: 100%; padding: 12px 45px 12px 15px; border: 2px solid var(--border-color); border-radius: 8px; font-size: 15px; transition: all 0.3s ease; background: var(--bg-secondary);"
+                        oninput="window.siteAdmin.searchProducts(this.value)"
+                    >
+                    <i class="fas fa-search" style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none;"></i>
+                </div>
+                <div id="productSearchStats" style="margin-top: 10px; color: var(--text-secondary); font-size: 14px;">
+                    <!-- Статистика поиска -->
+                </div>
+            </div>
 
             <div class="items-list" id="productsList">
                 <!-- Список товаров будет загружен динамически -->
@@ -552,96 +1337,756 @@
         <!-- Вкладка "Категории" -->
         <div id="categories" class="tab-content">
             <h2 class="section-title">
-                <i class="fas fa-tags"></i>
-                Управление категориями
+                <i class="fas fa-th-large"></i>
+                Управление категориями и подкатегориями
             </h2>
             
-            <form id="categoryForm">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="categoryName">Название категории</label>
-                        <input type="text" id="categoryName" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="categoryCode">Код категории</label>
-                        <input type="text" id="categoryCode" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="categoryIcon">Иконка</label>
-                        <div class="icon-selector">
-                            <input type="text" id="categoryIcon" placeholder="Выберите иконку" readonly>
-                            <button type="button" class="icon-selector-btn" onclick="openIconSelector('categoryIcon')">
-                                <i class="fas fa-icons"></i>
-                                Выбрать иконку
-                            </button>
+            <!-- Форма добавления категории -->
+            <div class="card">
+                <h3 style="margin-bottom: 15px; color: var(--text-primary);">
+                    <i class="fas fa-plus-circle"></i> Добавить категорию
+                </h3>
+                <form id="categoryForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="categoryName">Название категории *</label>
+                            <input type="text" id="categoryName" required placeholder="Например: Электроника">
+                        </div>
+                        <div class="form-group">
+                            <label for="categoryCode">Код категории *</label>
+                            <input type="text" id="categoryCode" required placeholder="Например: electronics">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="categoryImage">URL изображения</label>
+                            <input type="url" id="categoryImage" placeholder="https://example.com/category-image.jpg">
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label for="categoryImage">URL изображения</label>
-                        <input type="url" id="categoryImage" placeholder="https://example.com/image.jpg">
-                    </div>
-                </div>
-                <button type="submit" class="btn">
-                    <i class="fas fa-plus"></i>
-                    Добавить категорию
-                </button>
-            </form>
+                    <button type="submit" class="btn">
+                        <i class="fas fa-plus"></i>
+                        Добавить категорию
+                    </button>
+                </form>
+            </div>
 
-            <div class="category-preview">
-                <h4>Предварительный просмотр категорий в Island:</h4>
-                <div class="preview-categories" id="categoriesPreview">
-                    <!-- Предварительный просмотр категорий -->
+            <!-- Форма добавления подкатегории -->
+            <div class="card">
+                <h3 style="margin-bottom: 15px; color: var(--text-primary);">
+                    <i class="fas fa-tags"></i> Добавить подкатегорию
+                </h3>
+                <form id="subcategoryForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="subcategoryName">Название подкатегории *</label>
+                            <input type="text" id="subcategoryName" required placeholder="Например: Смартфоны">
+                        </div>
+                        <div class="form-group">
+                            <label for="subcategoryCode">Код подкатегории *</label>
+                            <input type="text" id="subcategoryCode" required placeholder="Например: smartphones">
+                        </div>
+                        <div class="form-group">
+                            <label for="subcategoryCategory">Категория *</label>
+                            <select id="subcategoryCategory" required>
+                                <option value="">Выберите категорию</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">
+                        <i class="fas fa-plus"></i>
+                        Добавить подкатегорию
+                    </button>
+                </form>
+            </div>
+
+            <!-- Список категорий -->
+            <div class="card">
+                <h3 style="margin-bottom: 15px; color: var(--text-primary);">
+                    <i class="fas fa-list"></i> Список категорий
+                </h3>
+                <div class="items-list" id="categoriesList">
+                    <!-- Список категорий будет загружен динамически -->
                 </div>
             </div>
 
-            <div class="items-list" id="categoriesList">
-                <!-- Список категорий будет загружен динамически -->
+            <!-- Список подкатегорий -->
+            <div class="card">
+                <h3 style="margin-bottom: 15px; color: var(--text-primary);">
+                    <i class="fas fa-list-alt"></i> Список подкатегорий
+                </h3>
+                <div class="items-list" id="subcategoriesList">
+                    <!-- Список подкатегорий будет загружен динамически -->
+                </div>
             </div>
         </div>
 
-        <!-- Вкладка "Подкатегории" -->
-        <div id="subcategories" class="tab-content">
+        <!-- Вкладка "Документы" -->
+        <div id="documents" class="tab-content">
             <h2 class="section-title">
-                <i class="fas fa-layer-group"></i>
-                Управление подкатегориями
+                <i class="fas fa-file-contract"></i>
+                Настройка документов
             </h2>
             
-            <form id="subcategoryForm">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="subcategoryName">Название подкатегории</label>
-                        <input type="text" id="subcategoryName" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="subcategoryParent">Родительская категория</label>
-                        <select id="subcategoryParent" required>
-                            <option value="">Выберите категорию</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="subcategoryCode">Код подкатегории</label>
-                        <input type="text" id="subcategoryCode" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="subcategoryIcon">Иконка</label>
-                        <div class="icon-selector">
-                            <input type="text" id="subcategoryIcon" placeholder="Выберите иконку" readonly>
-                            <button type="button" class="icon-selector-btn" onclick="openIconSelector('subcategoryIcon')">
-                                <i class="fas fa-icons"></i>
-                                Выбрать иконку
-                            </button>
+            <div style="background: var(--bg-secondary); padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #BCB88A;">
+                <p style="margin: 0; font-size: 14px; color: var(--text-secondary);">
+                    <i class="fas fa-info-circle"></i> Настройте контактную информацию и другие параметры для страниц документов. Изменения сохраняются локально и применяются сразу.
+                </p>
+            </div>
+
+            <form id="documentsForm">
+                <div class="card">
+                    <h3><i class="fas fa-building"></i> Общая информация о компании</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="doc_company_name">Название компании</label>
+                            <input type="text" id="doc_company_name" placeholder="ООО 'Дамакс'">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_company_inn">ИНН</label>
+                            <input type="text" id="doc_company_inn" placeholder="123456789012">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_company_ogrn">ОГРН</label>
+                            <input type="text" id="doc_company_ogrn" placeholder="1234567890123">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_documents_last_update">Дата последнего обновления документов</label>
+                            <input type="text" id="doc_documents_last_update" placeholder="24 июля 2025">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="doc_company_legal_address">Юридический адрес</label>
+                            <input type="text" id="doc_company_legal_address" placeholder="423816, Республика Татарстан, Г.О. Город Набережные Челны, Пр-кт Им Вахитова, Д. 44/78,КВ.16">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="doc_company_actual_address">Фактический адрес</label>
+                            <input type="text" id="doc_company_actual_address" placeholder="423816, Республика Татарстан, Г.О. Город Набережные Челны, Пр-кт Им Вахитова, Д. 44/78,КВ.16">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="doc_company_postal_address">Почтовый адрес</label>
+                            <input type="text" id="doc_company_postal_address" placeholder="423816, Республика Татарстан, Г.О. Город Набережные Челны, Пр-кт Им Вахитова, Д. 44/78,КВ.16">
                         </div>
                     </div>
                 </div>
-                <button type="submit" class="btn">
-                    <i class="fas fa-plus"></i>
-                    Добавить подкатегорию
+
+                <div class="card">
+                    <h3><i class="fas fa-phone-alt"></i> Контактная информация</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="doc_company_phone">Телефон</label>
+                            <input type="tel" id="doc_company_phone" placeholder="+7 (999) 123-45-67">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_company_email">Email (общий)</label>
+                            <input type="email" id="doc_company_email" placeholder="info@damax.shop">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_company_privacy_email">Email (конфиденциальность)</label>
+                            <input type="email" id="doc_company_privacy_email" placeholder="privacy@damax.shop">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_company_claims_email">Email (претензии)</label>
+                            <input type="email" id="doc_company_claims_email" placeholder="claims@damax.shop">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Персональные настройки для каждого документа -->
+                <div class="card" style="margin-top: 30px;">
+                    <h3><i class="fas fa-truck"></i> Доставка и оплата (delivery-payment.html)</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="doc_free_delivery_threshold">Минимальная сумма для бесплатной доставки (₽)</label>
+                            <input type="number" id="doc_free_delivery_threshold" placeholder="5000" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_delay_compensation_percent">Процент компенсации за задержку (%)</label>
+                            <input type="number" id="doc_delay_compensation_percent" placeholder="3" min="0" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_claim_review_days">Срок рассмотрения претензий (дней)</label>
+                            <input type="number" id="doc_claim_review_days" placeholder="10" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_delay_threshold_days">Критическая задержка для отмены заказа (дней)</label>
+                            <input type="number" id="doc_delay_threshold_days" placeholder="30" min="1">
+                        </div>
+                        <div class="form-group full-width">
+                            <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 15px;">
+                                <i class="fas fa-truck"></i> 
+                                <span>Способы доставки</span>
+                            </label>
+                            <div id="delivery_methods_container" style="margin-bottom: 15px;">
+                                <!-- Способы доставки будут добавлены динамически -->
+                            </div>
+                            <button type="button" class="btn btn-secondary" onclick="addDeliveryMethod()" style="width: 100%;">
+                                <i class="fas fa-plus"></i> Добавить способ доставки
+                            </button>
+                            <input type="hidden" id="doc_delivery_methods">
+                        </div>
+                        <div class="form-group full-width">
+                            <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 15px;">
+                                <i class="fas fa-credit-card"></i> 
+                                <span>Способы оплаты</span>
+                            </label>
+                            <div id="payment_methods_container" style="margin-bottom: 15px;">
+                                <!-- Способы оплаты будут добавлены динамически -->
+                            </div>
+                            <button type="button" class="btn btn-secondary" onclick="addPaymentMethod()" style="width: 100%;">
+                                <i class="fas fa-plus"></i> Добавить способ оплаты
+                            </button>
+                            <input type="hidden" id="doc_payment_methods">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h3><i class="fas fa-shield-alt"></i> Гарантии и возврат (warranty-return.html)</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="doc_warranty_tech_months">Гарантийный срок для техники (месяцев)</label>
+                            <input type="number" id="doc_warranty_tech_months" placeholder="12" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_warranty_accessories_months">Гарантийный срок для аксессуаров (месяцев)</label>
+                            <input type="number" id="doc_warranty_accessories_months" placeholder="6" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_return_period_days">Срок возврата товара (дней)</label>
+                            <input type="number" id="doc_return_period_days" placeholder="14" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_repair_max_days">Максимальный срок ремонта (дней)</label>
+                            <input type="number" id="doc_repair_max_days" placeholder="45" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_warranty_claim_review_days">Срок рассмотрения претензий по гарантии (дней)</label>
+                            <input type="number" id="doc_warranty_claim_review_days" placeholder="10" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_expertise_days">Срок проведения экспертизы (дней)</label>
+                            <input type="number" id="doc_expertise_days" placeholder="20" min="1">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h3><i class="fas fa-user-shield"></i> Политика конфиденциальности (privacy-policy.html)</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="doc_orders_data_storage_years">Срок хранения данных заказов (лет)</label>
+                            <input type="number" id="doc_orders_data_storage_years" placeholder="5" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="doc_consent_revoke_days">Срок прекращения обработки после отзыва согласия (дней)</label>
+                            <input type="number" id="doc_consent_revoke_days" placeholder="30" min="0">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn" style="margin-top: 20px;">
+                    <i class="fas fa-save"></i>
+                    Сохранить настройки документов
                 </button>
             </form>
+        </div>
 
-            <div class="items-list" id="subcategoriesList">
-                <!-- Список подкатегорий будет загружен динамически -->
+        <!-- Вкладка "Политика конфиденциальности" -->
+        <div id="privacy-policy" class="tab-content">
+            <h2 class="section-title">
+                <i class="fas fa-user-shield"></i>
+                Редактирование политики конфиденциальности
+            </h2>
+            
+            <div style="background: var(--bg-secondary); padding: 20px; border-radius: 12px; margin-bottom: 25px; border-left: 4px solid var(--primary-color);">
+                <div style="display: flex; align-items: start; gap: 15px;">
+                    <i class="fas fa-info-circle" style="font-size: 24px; color: var(--primary-color); margin-top: 2px;"></i>
+                    <div>
+                        <h3 style="margin: 0 0 10px 0; color: var(--text-primary); font-size: 18px;">
+                            Как редактировать политику конфиденциальности
+                        </h3>
+                        <p style="margin: 0; color: var(--text-secondary); line-height: 1.6;">
+                            Здесь вы можете полностью редактировать текст политики конфиденциальности. 
+                            Вы можете изменять заголовки разделов и их содержимое. 
+                            Для добавления списков используйте формат: каждая строка списка на новой строке, начинается с дефиса "-". 
+                            После сохранения изменения сразу отобразятся на странице политики конфиденциальности.
+                        </p>
+                    </div>
+                </div>
             </div>
+
+            <form id="privacyPolicyForm">
+                <div id="privacyPolicySections" style="display: flex; flex-direction: column; gap: 25px;">
+                    <!-- Разделы будут добавлены динамически -->
+                </div>
+
+                <div style="display: flex; gap: 15px; margin-top: 30px; padding-top: 25px; border-top: 2px solid var(--border-color);">
+                    <button type="button" class="btn btn-secondary" onclick="addPrivacyPolicySection()" style="background: linear-gradient(135deg, #3b82f6, #2563eb);">
+                        <i class="fas fa-plus"></i>
+                        Добавить раздел
+                    </button>
+                    <button type="submit" class="btn" style="background: linear-gradient(135deg, #22c55e, #16a34a); flex: 1;">
+                        <i class="fas fa-save"></i>
+                        Сохранить политику конфиденциальности
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="previewPrivacyPolicy()" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                        <i class="fas fa-eye"></i>
+                        Предпросмотр
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Вкладка "Доставка и оплата" -->
+        <div id="delivery-payment" class="tab-content">
+            <h2 class="section-title">
+                <i class="fas fa-truck"></i>
+                Редактирование страницы "Доставка и оплата"
+            </h2>
+            
+            <div style="background: var(--bg-secondary); padding: 20px; border-radius: 12px; margin-bottom: 25px; border-left: 4px solid var(--primary-color);">
+                <div style="display: flex; align-items: start; gap: 15px;">
+                    <i class="fas fa-info-circle" style="font-size: 24px; color: var(--primary-color); margin-top: 2px;"></i>
+                    <div>
+                        <h3 style="margin: 0 0 10px 0; color: var(--text-primary); font-size: 18px;">
+                            Как редактировать страницу "Доставка и оплата"
+                        </h3>
+                        <p style="margin: 0; color: var(--text-secondary); line-height: 1.6;">
+                            Здесь вы можете полностью редактировать текст страницы "Доставка и оплата". 
+                            Вы можете изменять заголовки разделов и их содержимое. 
+                            Для добавления списков используйте формат: каждая строка списка на новой строке, начинается с дефиса "-". 
+                            После сохранения изменения сразу отобразятся на странице доставки и оплаты.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <form id="deliveryPaymentForm">
+                <div id="deliveryPaymentSections" style="display: flex; flex-direction: column; gap: 25px;">
+                    <!-- Разделы будут добавлены динамически -->
+                </div>
+
+                <div style="display: flex; gap: 15px; margin-top: 30px; padding-top: 25px; border-top: 2px solid var(--border-color);">
+                    <button type="button" class="btn btn-secondary" onclick="addDeliveryPaymentSection()" style="background: linear-gradient(135deg, #3b82f6, #2563eb);">
+                        <i class="fas fa-plus"></i>
+                        Добавить раздел
+                    </button>
+                    <button type="submit" class="btn" style="background: linear-gradient(135deg, #22c55e, #16a34a); flex: 1;">
+                        <i class="fas fa-save"></i>
+                        Сохранить страницу "Доставка и оплата"
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="previewDeliveryPayment()" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                        <i class="fas fa-eye"></i>
+                        Предпросмотр
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Вкладка "О компании" -->
+        <div id="about-company" class="tab-content">
+            <h2 class="section-title">
+                <i class="fas fa-building"></i>
+                Редактирование страницы "О компании"
+            </h2>
+            
+            <div style="background: var(--bg-secondary); padding: 20px; border-radius: 12px; margin-bottom: 25px; border-left: 4px solid var(--primary-color);">
+                <div style="display: flex; align-items: start; gap: 15px;">
+                    <i class="fas fa-info-circle" style="font-size: 24px; color: var(--primary-color); margin-top: 2px;"></i>
+                    <div>
+                        <h3 style="margin: 0 0 10px 0; color: var(--text-primary); font-size: 18px;">
+                            Как редактировать страницу "О компании"
+                        </h3>
+                        <p style="margin: 0; color: var(--text-secondary); line-height: 1.6;">
+                            Здесь вы можете полностью настроить страницу "О компании" для мобильной версии. 
+                            Настройте заголовок, подзаголовок, текстовые разделы и управляйте отображением контактов и реквизитов. 
+                            Все изменения автоматически применяются на странице about.html.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Настройки страницы "О компании" -->
+            <div class="card" style="margin-bottom: 30px; background: linear-gradient(135deg, rgba(188, 184, 138, 0.05), rgba(201, 137, 123, 0.05));">
+                <h3 style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
+                    <i class="fas fa-cog"></i> 
+                    Общие настройки страницы
+                </h3>
+                
+                <div class="form-grid">
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label for="about_page_subtitle">
+                            <i class="fas fa-heading"></i> Подзаголовок страницы
+                        </label>
+                        <input type="text" 
+                               id="about_page_subtitle" 
+                               placeholder="Оригинальные запчасти для грузовых автомобилей"
+                               style="width: 100%;">
+                        <small style="color: var(--text-secondary); display: block; margin-top: 5px;">
+                            Краткое описание под логотипом компании
+                        </small>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; padding: 15px; background: white; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <h4 style="margin-bottom: 15px; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-toggle-on"></i>
+                        Отображение секций
+                    </h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 10px; border-radius: 6px; background: var(--bg-secondary); transition: all 0.2s;">
+                            <input type="checkbox" 
+                                   id="about_show_contacts" 
+                                   checked
+                                   style="width: 18px; height: 18px; cursor: pointer;">
+                            <span style="font-weight: 500;">
+                                <i class="fas fa-phone-alt"></i> Показывать контакты
+                            </span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 10px; border-radius: 6px; background: var(--bg-secondary); transition: all 0.2s;">
+                            <input type="checkbox" 
+                                   id="about_show_company_info" 
+                                   checked
+                                   style="width: 18px; height: 18px; cursor: pointer;">
+                            <span style="font-weight: 500;">
+                                <i class="fas fa-file-invoice"></i> Показывать реквизиты
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button type="button" 
+                            class="btn" 
+                            onclick="saveAboutPageSettings()" 
+                            style="background: linear-gradient(135deg, #22c55e, #16a34a); flex: 1;">
+                        <i class="fas fa-save"></i>
+                        Сохранить настройки страницы
+                    </button>
+                    <button type="button" 
+                            class="btn btn-secondary" 
+                            onclick="openAboutPage()" 
+                            style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                        <i class="fas fa-external-link-alt"></i>
+                        Открыть страницу
+                    </button>
+                </div>
+            </div>
+
+            <!-- Контент разделов -->
+            <div class="card">
+                <h3 style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
+                    <i class="fas fa-list-ul"></i> 
+                    Разделы контента
+                </h3>
+                <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 14px;">
+                    Создавайте разделы с заголовками и текстом. Для списков используйте "•" или "-" в начале строки.
+                </p>
+
+                <form id="aboutCompanyForm">
+                <div id="aboutCompanySections" style="display: flex; flex-direction: column; gap: 25px;">
+                    <!-- Разделы будут добавлены динамически -->
+                </div>
+
+                    <div style="display: flex; gap: 15px; margin-top: 30px; padding-top: 25px; border-top: 2px solid var(--border-color);">
+                        <button type="button" class="btn btn-secondary" onclick="addAboutCompanySection()" style="background: linear-gradient(135deg, #3b82f6, #2563eb);">
+                            <i class="fas fa-plus"></i>
+                            Добавить раздел
+                        </button>
+                        <button type="submit" class="btn" style="background: linear-gradient(135deg, #22c55e, #16a34a); flex: 1;">
+                            <i class="fas fa-save"></i>
+                            Сохранить разделы контента
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="previewAboutCompany()" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                            <i class="fas fa-eye"></i>
+                            Предпросмотр
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Редактирование реквизитов -->
+            <div class="card" style="margin-top: 30px;">
+                <h3 style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
+                    <i class="fas fa-file-invoice"></i> 
+                    Реквизиты компании
+                </h3>
+                <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 14px;">
+                    Редактируйте реквизиты компании, которые отображаются на странице "О компании". 
+                    Эти данные также используются в других разделах сайта.
+                </p>
+
+                <form id="companyDetailsForm">
+                    <div class="form-grid">
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label for="about_company_name">
+                                <i class="fas fa-building"></i> Название компании
+                            </label>
+                            <input type="text" 
+                                   id="about_company_name" 
+                                   placeholder="ООО 'ДАМАКС'"
+                                   style="width: 100%;">
+                        </div>
+                        <div class="form-group">
+                            <label for="about_company_inn">
+                                <i class="fas fa-hashtag"></i> ИНН
+                            </label>
+                            <input type="text" 
+                                   id="about_company_inn" 
+                                   placeholder="123456789012"
+                                   style="width: 100%;">
+                        </div>
+                        <div class="form-group">
+                            <label for="about_company_ogrn">
+                                <i class="fas fa-file-alt"></i> ОГРН
+                            </label>
+                            <input type="text" 
+                                   id="about_company_ogrn" 
+                                   placeholder="1234567890123"
+                                   style="width: 100%;">
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label for="about_company_legal_address">
+                                <i class="fas fa-map-marker-alt"></i> Юридический адрес
+                            </label>
+                            <input type="text" 
+                                   id="about_company_legal_address" 
+                                   placeholder="Введите юридический адрес"
+                                   style="width: 100%;">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 2px solid var(--border-color);">
+                        <button type="button" 
+                                class="btn" 
+                                onclick="saveCompanyDetails()" 
+                                style="background: linear-gradient(135deg, #22c55e, #16a34a); flex: 1;">
+                            <i class="fas fa-save"></i>
+                            Сохранить реквизиты
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Вкладка "Преимущества" -->
+        <div id="advantages" class="tab-content">
+            <h2 class="section-title">
+                <i class="fas fa-award"></i>
+                Редактирование страницы "Наши преимущества"
+            </h2>
+            
+            <div style="background: var(--bg-secondary); padding: 20px; border-radius: 12px; margin-bottom: 25px; border-left: 4px solid var(--primary-color);">
+                <div style="display: flex; align-items: start; gap: 15px;">
+                    <i class="fas fa-lightbulb" style="font-size: 24px; color: var(--primary-color); margin-top: 2px;"></i>
+                    <div>
+                        <h3 style="margin: 0 0 10px 0; color: var(--text-primary); font-size: 18px;">
+                            Управление преимуществами компании
+                        </h3>
+                        <p style="margin: 0; color: var(--text-secondary); line-height: 1.6;">
+                            Добавляйте карточки с преимуществами. Каждое преимущество состоит из иконки, заголовка и краткого описания. 
+                            Используйте иконки FontAwesome (например: <code style="background: #eee; padding: 2px 5px; border-radius: 3px;">fas fa-star</code>).
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <form id="advantagesForm">
+                <div id="advantagesSections" style="display: flex; flex-direction: column; gap: 25px;">
+                    <!-- Преимущества будут добавлены динамически -->
+                </div>
+
+                <div style="display: flex; gap: 15px; margin-top: 30px; padding-top: 25px; border-top: 2px solid var(--border-color);">
+                    <button type="button" class="btn btn-secondary" onclick="addAdvantagesSection()" style="background: linear-gradient(135deg, #3b82f6, #2563eb);">
+                        <i class="fas fa-plus"></i>
+                        Добавить преимущество
+                    </button>
+                    <button type="submit" class="btn" style="background: linear-gradient(135deg, #22c55e, #16a34a); flex: 1;">
+                        <i class="fas fa-save"></i>
+                        Сохранить преимущества
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="previewAdvantages()" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                        <i class="fas fa-eye"></i>
+                        Предпросмотр
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Вкладка "Информационная панель" -->
+        <div id="info-panel" class="tab-content">
+            <h2 class="section-title">
+                <i class="fas fa-info-circle"></i>
+                Редактирование информационной панели
+            </h2>
+            
+            <div style="background: var(--bg-secondary); padding: 20px; border-radius: 12px; margin-bottom: 25px; border-left: 4px solid var(--primary-color);">
+                <div style="display: flex; align-items: start; gap: 15px;">
+                    <i class="fas fa-lightbulb" style="font-size: 24px; color: var(--primary-color); margin-top: 2px;"></i>
+                    <div>
+                        <h3 style="margin: 0 0 10px 0; color: var(--text-primary); font-size: 18px;">
+                            Как редактировать информационную панель
+                        </h3>
+                        <p style="margin: 0; color: var(--text-secondary); line-height: 1.6;">
+                            Здесь вы можете редактировать все три секции информационной панели: Контакты, Доставка и График работы. 
+                            Изменения сохраняются локально и автоматически применяются к главной странице.
+                            Вы можете выбрать иконку для каждой секции из библиотеки FontAwesome.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <form id="infoPanelForm">
+                <!-- Секция "Контакты" -->
+                <div class="card">
+                    <h3 style="margin-bottom: 20px;">
+                        <i class="fas fa-phone-alt"></i> Секция "Контакты"
+                    </h3>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="info_contacts_title">Заголовок секции</label>
+                            <input type="text" id="info_contacts_title" placeholder="Контакты" value="Контакты">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="info_contacts_icon">Иконка секции (класс FontAwesome)</label>
+                            <div class="icon-selector">
+                                <input type="text" id="info_contacts_icon" placeholder="fas fa-phone-alt" value="fas fa-phone-alt" readonly>
+                                <button type="button" class="icon-selector-btn" onclick="openIconSelector('info_contacts_icon')">
+                                    <i class="fas fa-icons"></i> Выбрать иконку
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="info_contacts_phone_label">Название "Телефон"</label>
+                            <input type="text" id="info_contacts_phone_label" placeholder="Телефон" value="Телефон">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_contacts_phone">Номер телефона</label>
+                            <input type="tel" id="info_contacts_phone" placeholder="8-917-244-10-83" value="8-917-244-10-83">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_contacts_telegram_label">Название "Telegram"</label>
+                            <input type="text" id="info_contacts_telegram_label" placeholder="Telegram" value="Telegram">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_contacts_telegram">Telegram (номер или ссылка)</label>
+                            <input type="text" id="info_contacts_telegram" placeholder="8-960-070-66-66 или https://t.me/username" value="8-960-070-66-66">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_contacts_email_label">Название "Email"</label>
+                            <input type="text" id="info_contacts_email_label" placeholder="Email" value="Email">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_contacts_email">Email адрес</label>
+                            <input type="email" id="info_contacts_email" placeholder="info@damax.ru" value="info@damax.ru">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Секция "Доставка" -->
+                <div class="card">
+                    <h3 style="margin-bottom: 20px;">
+                        <i class="fas fa-truck"></i> Секция "Доставка"
+                    </h3>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="info_delivery_title">Заголовок секции</label>
+                            <input type="text" id="info_delivery_title" placeholder="Доставка" value="Доставка">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="info_delivery_icon">Иконка секции (класс FontAwesome)</label>
+                            <div class="icon-selector">
+                                <input type="text" id="info_delivery_icon" placeholder="fas fa-truck" value="fas fa-truck" readonly>
+                                <button type="button" class="icon-selector-btn" onclick="openIconSelector('info_delivery_icon')">
+                                    <i class="fas fa-icons"></i> Выбрать иконку
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="info_delivery_city_label">Название "По городу"</label>
+                            <input type="text" id="info_delivery_city_label" placeholder="По городу" value="По городу">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_delivery_city">Информация о доставке по городу</label>
+                            <input type="text" id="info_delivery_city" placeholder="от 500 руб." value="от 500 руб.">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_delivery_russia_label">Название "По России"</label>
+                            <input type="text" id="info_delivery_russia_label" placeholder="По России" value="По России">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_delivery_russia">Информация о доставке по России</label>
+                            <input type="text" id="info_delivery_russia" placeholder="транспортными компаниями" value="транспортными компаниями">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_delivery_pickup_label">Название "Самовывоз"</label>
+                            <input type="text" id="info_delivery_pickup_label" placeholder="Самовывоз" value="Самовывоз">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_delivery_pickup">Информация о самовывозе</label>
+                            <input type="text" id="info_delivery_pickup" placeholder="бесплатно" value="бесплатно">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Секция "График работы" -->
+                <div class="card">
+                    <h3 style="margin-bottom: 20px;">
+                        <i class="fas fa-clock"></i> Секция "График работы"
+                    </h3>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="info_schedule_title">Заголовок секции</label>
+                            <input type="text" id="info_schedule_title" placeholder="График работы" value="График работы">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="info_schedule_icon">Иконка секции (класс FontAwesome)</label>
+                            <div class="icon-selector">
+                                <input type="text" id="info_schedule_icon" placeholder="fas fa-clock" value="fas fa-clock" readonly>
+                                <button type="button" class="icon-selector-btn" onclick="openIconSelector('info_schedule_icon')">
+                                    <i class="fas fa-icons"></i> Выбрать иконку
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="info_schedule_weekdays_label">Название "Пн-Пт"</label>
+                            <input type="text" id="info_schedule_weekdays_label" placeholder="Пн-Пт" value="Пн-Пт">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_schedule_weekdays">Время работы в будни</label>
+                            <input type="text" id="info_schedule_weekdays" placeholder="9:00 - 18:00" value="9:00 - 18:00">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_schedule_weekend_label">Название "Сб-Вс"</label>
+                            <input type="text" id="info_schedule_weekend_label" placeholder="Сб-Вс" value="Сб-Вс">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_schedule_weekend">Время работы в выходные</label>
+                            <input type="text" id="info_schedule_weekend" placeholder="выходной" value="выходной">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_schedule_address_label">Название "Адрес"</label>
+                            <input type="text" id="info_schedule_address_label" placeholder="Адрес" value="Адрес">
+                        </div>
+                        <div class="form-group">
+                            <label for="info_schedule_address">Адрес магазина</label>
+                            <input type="text" id="info_schedule_address" placeholder="г. Москва, ул. Примерная, 123" value="г. Москва, ул. Примерная, 123">
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 15px; margin-top: 30px; padding-top: 25px; border-top: 2px solid var(--border-color);">
+                    <button type="submit" class="btn" style="background: linear-gradient(135deg, #22c55e, #16a34a); flex: 1;">
+                        <i class="fas fa-save"></i>
+                        Сохранить информационную панель
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="previewInfoPanel()" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                        <i class="fas fa-eye"></i>
+                        Предпросмотр
+                    </button>
+                    <button type="button" class="btn" onclick="resetInfoPanel()" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                        <i class="fas fa-undo"></i>
+                        Сбросить
+                    </button>
+                </div>
+            </form>
         </div>
 
         <!-- Вкладка "Настройки" -->
@@ -688,6 +2133,110 @@
                     <label for="footerWorkingHours">Режим работы</label>
                     <input type="text" id="footerWorkingHours" placeholder="Пн-Пт: 9:00-18:00, Сб-Вс: выходной">
                 </div>
+
+                <!-- Секция геолокации -->
+                <h3 style="margin: 30px 0 15px 0; color: var(--text-primary); border-top: 2px solid var(--border-color); padding-top: 20px;">
+                    <i class="fas fa-map-marker-alt"></i> Геолокация (карта в футере)
+                </h3>
+                
+                <div style="background: rgba(201, 137, 123, 0.1); padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #C9897B;">
+                    <p style="margin: 0 0 10px 0; color: var(--text-primary); font-weight: 600;">
+                        <i class="fas fa-lightbulb"></i> Как добавить карту на сайт:
+                    </p>
+                    <ol style="margin: 0; padding-left: 20px; color: var(--text-secondary); line-height: 1.8;">
+                        <li>Введите адрес вашего магазина в поле ниже</li>
+                        <li>Нажмите кнопку "Сгенерировать карту"</li>
+                        <li>Сайт автоматически создаст интерактивную карту</li>
+                        <li>Сохраните настройки - карта появится в футере!</li>
+                    </ol>
+                </div>
+
+                <div class="form-group">
+                    <label for="footerMapAddress">
+                        <i class="fas fa-map-pin"></i> Адрес для карты
+                    </label>
+                    <input 
+                        type="text" 
+                        id="footerMapAddress" 
+                        placeholder="Например: Москва, Красная площадь, 1"
+                        style="font-size: 15px;">
+                    <small style="color: var(--text-secondary); display: block; margin-top: 8px;">
+                        💡 Введите полный адрес: город, улица, дом. Чем точнее адрес, тем точнее будет карта.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <button 
+                        type="button" 
+                        class="btn" 
+                        onclick="generateMapFromAddress()"
+                        style="background: linear-gradient(135deg, #8b5cf6, #7c3aed); width: 100%; font-size: 16px; padding: 14px;">
+                        <i class="fas fa-magic"></i> Сгенерировать карту автоматически
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label" for="footerShowMap">
+                        <input type="checkbox" id="footerShowMap" class="custom-checkbox">
+                        <span class="checkbox-custom"></span>
+                        <span class="checkbox-text">
+                            <i class="fas fa-map"></i> Показывать карту в футере
+                        </span>
+                    </label>
+                    <small style="color: var(--text-secondary); display: block; margin-top: 8px; margin-left: 30px;">
+                        Включите, чтобы карта отображалась на сайте
+                    </small>
+                </div>
+
+                <!-- Скрытое поле для хранения iframe -->
+                <input type="hidden" id="footerMapEmbed">
+
+                <!-- Секция загрузки прайс-листа -->
+                <h3 style="margin: 30px 0 15px 0; color: var(--text-primary); border-top: 2px solid var(--border-color); padding-top: 20px;">
+                    <i class="fas fa-file-excel"></i> Прайс-лист для скачивания
+                </h3>
+                
+                <div style="background: rgba(34, 197, 94, 0.1); padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #22c55e;">
+                    <p style="margin: 0 0 10px 0; color: var(--text-primary); font-weight: 600;">
+                        <i class="fas fa-info-circle"></i> Как это работает:
+                    </p>
+                    <ul style="margin: 0; padding-left: 20px; color: var(--text-secondary); line-height: 1.8;">
+                        <li>Загрузите актуальный прайс-лист (Excel, PDF или другой формат)</li>
+                        <li>Покупатели смогут скачать его через кнопку в футере сайта</li>
+                        <li>Обновляйте файл по мере необходимости</li>
+                    </ul>
+                </div>
+
+                <div class="form-group">
+                    <label for="pricelistFile">
+                        <i class="fas fa-upload"></i> Загрузить прайс-лист
+                    </label>
+                    <input 
+                        type="file" 
+                        id="pricelistFile" 
+                        accept=".xlsx,.xls,.pdf,.doc,.docx"
+                        style="display: block; padding: 10px; border: 2px dashed var(--border-color); border-radius: 8px; cursor: pointer;">
+                    <small style="color: var(--text-secondary); display: block; margin-top: 8px;">
+                        📄 Поддерживаемые форматы: Excel (.xlsx, .xls), PDF (.pdf), Word (.doc, .docx)
+                    </small>
+                </div>
+
+                <div id="pricelistInfo" style="display: none; margin-top: 15px; padding: 12px; background: var(--bg-secondary); border-radius: 8px; border-left: 4px solid #22c55e;">
+                    <p style="margin: 0; color: var(--text-primary);">
+                        <i class="fas fa-check-circle" style="color: #22c55e;"></i> 
+                        <strong>Текущий файл:</strong> <span id="pricelistFileName"></span>
+                    </p>
+                    <button 
+                        type="button" 
+                        class="btn btn-secondary" 
+                        onclick="removePricelist()"
+                        style="margin-top: 10px; background: #ef4444; color: white; padding: 6px 12px; font-size: 13px;">
+                        <i class="fas fa-trash"></i> Удалить прайс-лист
+                    </button>
+                </div>
+
+                <!-- Скрытое поле для хранения URL прайс-листа -->
+                <input type="hidden" id="pricelistUrl">
                 
                 <!-- Кнопки для работы с настройками футера -->
                 <div class="form-group" style="margin-top: 30px; border-top: 2px solid var(--border-color); padding-top: 20px;">
@@ -720,6 +2269,124 @@
                         </ul>
                     </div>
                 </div>
+                
+                <!-- Управление социальными сетями -->
+                <div class="form-group" style="margin-top: 30px; border-top: 2px solid var(--border-color); padding-top: 20px;">
+                    <h3 style="margin: 0 0 20px 0; color: var(--text-primary); font-size: 20px;">
+                        <i class="fab fa-share-alt"></i> Управление социальными сетями
+                    </h3>
+                    
+                    <div style="background: var(--bg-secondary); padding: 20px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #8b5cf6;">
+                        <p style="margin: 0 0 10px 0; font-weight: 600; color: var(--text-primary);">
+                            <i class="fas fa-info-circle"></i> Настройка ссылок на социальные сети
+                        </p>
+                        <p style="margin: 0; font-size: 14px; color: var(--text-secondary);">
+                            Добавьте ссылки на ваши социальные сети. Оставьте поле пустым, чтобы скрыть соответствующую иконку.
+                        </p>
+                    </div>
+                    
+                    <!-- Instagram -->
+                    <div class="form-group social-network-group">
+                        <label for="socialInstagram" style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fab fa-instagram" style="color: #e4405f; font-size: 18px;"></i>
+                            Instagram
+                        </label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="url" id="socialInstagram" placeholder="https://instagram.com/your_account" style="flex: 1;">
+                            <button type="button" class="btn btn-secondary" onclick="toggleSocialNetwork('socialInstagram')" style="padding: 8px 15px; font-size: 12px;">
+                                <i class="fas fa-eye-slash"></i> Скрыть
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Facebook -->
+                    <div class="form-group social-network-group">
+                        <label for="socialFacebook" style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fab fa-facebook-f" style="color: #1877f2; font-size: 18px;"></i>
+                            Facebook
+                        </label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="url" id="socialFacebook" placeholder="https://facebook.com/your_page" style="flex: 1;">
+                            <button type="button" class="btn btn-secondary" onclick="toggleSocialNetwork('socialFacebook')" style="padding: 8px 15px; font-size: 12px;">
+                                <i class="fas fa-eye-slash"></i> Скрыть
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Twitter/X -->
+                    <div class="form-group social-network-group">
+                        <label for="socialTwitter" style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fab fa-twitter" style="color: #1da1f2; font-size: 18px;"></i>
+                            Twitter/X
+                        </label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="url" id="socialTwitter" placeholder="https://twitter.com/your_account" style="flex: 1;">
+                            <button type="button" class="btn btn-secondary" onclick="toggleSocialNetwork('socialTwitter')" style="padding: 8px 15px; font-size: 12px;">
+                                <i class="fas fa-eye-slash"></i> Скрыть
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- YouTube -->
+                    <div class="form-group social-network-group">
+                        <label for="socialYouTube" style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fab fa-youtube" style="color: #ff0000; font-size: 18px;"></i>
+                            YouTube
+                        </label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="url" id="socialYouTube" placeholder="https://youtube.com/@your_channel" style="flex: 1;">
+                            <button type="button" class="btn btn-secondary" onclick="toggleSocialNetwork('socialYouTube')" style="padding: 8px 15px; font-size: 12px;">
+                                <i class="fas fa-eye-slash"></i> Скрыть
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Telegram -->
+                    <div class="form-group social-network-group">
+                        <label for="socialTelegram" style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fab fa-telegram" style="color: #0088cc; font-size: 18px;"></i>
+                            Telegram
+                        </label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="url" id="socialTelegram" placeholder="https://t.me/your_channel" style="flex: 1;">
+                            <button type="button" class="btn btn-secondary" onclick="toggleSocialNetwork('socialTelegram')" style="padding: 8px 15px; font-size: 12px;">
+                                <i class="fas fa-eye-slash"></i> Скрыть
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- WhatsApp -->
+                    <div class="form-group social-network-group">
+                        <label for="socialWhatsApp" style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fab fa-whatsapp" style="color: #25d366; font-size: 18px;"></i>
+                            WhatsApp
+                        </label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="url" id="socialWhatsApp" placeholder="https://wa.me/79001234567" style="flex: 1;">
+                            <button type="button" class="btn btn-secondary" onclick="toggleSocialNetwork('socialWhatsApp')" style="padding: 8px 15px; font-size: 12px;">
+                                <i class="fas fa-eye-slash"></i> Скрыть
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Кнопки управления соцсетями -->
+                    <div style="display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap;">
+                        <button type="button" class="btn" onclick="saveSocialNetworks()" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed); font-weight: 600; padding: 12px 25px;">
+                            <i class="fas fa-save"></i>
+                            Сохранить соцсети
+                        </button>
+                        
+                        <button type="button" class="btn btn-secondary" onclick="previewSocialNetworks()" style="padding: 12px 20px;">
+                            <i class="fas fa-eye"></i>
+                            Предпросмотр
+                        </button>
+                        
+                        <button type="button" class="btn" onclick="resetSocialNetworks()" style="background: linear-gradient(135deg, #C9897B, #BCB88A); padding: 12px 20px;">
+                            <i class="fas fa-undo"></i>
+                            Сбросить
+                        </button>
+                    </div>
+                </div>
 
         </div>
     </div>
@@ -744,6 +2411,350 @@
     </div>
 
     <script src="config.js"></script>
+    <script src="mobile-sync.js"></script>
+    <!-- Firebase SDK (CDN) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+    <!-- Общая инициализация Firebase -->
+    <script src="firebase-config.js"></script>
     <script src="admin-site.js"></script>
+    
+    <script>
+        // Управление способами доставки
+        let deliveryMethodCounter = 0;
+        let paymentMethodCounter = 0;
+        
+        function addDeliveryMethod(text = '') {
+            const container = document.getElementById('delivery_methods_container');
+            const counter = deliveryMethodCounter++;
+            
+            const methodItem = document.createElement('div');
+            methodItem.className = 'method-item';
+            methodItem.id = `delivery_method_${counter}`;
+            methodItem.innerHTML = `
+                <div class="method-item-number">${container.children.length + 1}</div>
+                <div class="method-item-content">
+                    <label>Способ доставки</label>
+                    <input type="text" 
+                           class="delivery-method-input" 
+                           placeholder="Например: Курьерская доставка по Москве (1-2 дня)"
+                           value="${text}"
+                           onchange="updateDeliveryMethods()">
+                </div>
+                <div class="method-item-actions">
+                    <button type="button" class="btn-remove-method" onclick="removeDeliveryMethod(${counter})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `;
+            
+            container.appendChild(methodItem);
+            updateDeliveryMethods();
+        }
+        
+        function removeDeliveryMethod(id) {
+            const item = document.getElementById(`delivery_method_${id}`);
+            if (item) {
+                item.remove();
+                updateDeliveryMethodNumbers();
+                updateDeliveryMethods();
+            }
+        }
+        
+        function updateDeliveryMethodNumbers() {
+            const container = document.getElementById('delivery_methods_container');
+            const items = container.querySelectorAll('.method-item');
+            items.forEach((item, index) => {
+                const numberEl = item.querySelector('.method-item-number');
+                if (numberEl) {
+                    numberEl.textContent = index + 1;
+                }
+            });
+        }
+        
+        function updateDeliveryMethods() {
+            const inputs = document.querySelectorAll('.delivery-method-input');
+            const methods = Array.from(inputs)
+                .map(input => input.value.trim())
+                .filter(value => value.length > 0);
+            document.getElementById('doc_delivery_methods').value = JSON.stringify(methods);
+        }
+        
+        // Управление способами оплаты
+        function addPaymentMethod(title = '', description = '') {
+            const container = document.getElementById('payment_methods_container');
+            const counter = paymentMethodCounter++;
+            
+            const methodItem = document.createElement('div');
+            methodItem.className = 'method-item';
+            methodItem.id = `payment_method_${counter}`;
+            methodItem.innerHTML = `
+                <div class="method-item-number">${container.children.length + 1}</div>
+                <div class="method-item-content payment-method-item">
+                    <div>
+                        <label>Название способа оплаты</label>
+                        <input type="text" 
+                               class="payment-method-title" 
+                               placeholder="Например: Банковской картой"
+                               value="${title}"
+                               onchange="updatePaymentMethods()">
+                    </div>
+                    <div>
+                        <label>Описание (необязательно)</label>
+                        <input type="text" 
+                               class="payment-method-description" 
+                               placeholder="Например: Visa, MasterCard, МИР"
+                               value="${description}"
+                               onchange="updatePaymentMethods()">
+                    </div>
+                </div>
+                <div class="method-item-actions">
+                    <button type="button" class="btn-remove-method" onclick="removePaymentMethod(${counter})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `;
+            
+            container.appendChild(methodItem);
+            updatePaymentMethods();
+        }
+        
+        function removePaymentMethod(id) {
+            const item = document.getElementById(`payment_method_${id}`);
+            if (item) {
+                item.remove();
+                updatePaymentMethodNumbers();
+                updatePaymentMethods();
+            }
+        }
+        
+        function updatePaymentMethodNumbers() {
+            const container = document.getElementById('payment_methods_container');
+            const items = container.querySelectorAll('.method-item');
+            items.forEach((item, index) => {
+                const numberEl = item.querySelector('.method-item-number');
+                if (numberEl) {
+                    numberEl.textContent = index + 1;
+                }
+            });
+        }
+        
+        function updatePaymentMethods() {
+            const items = document.querySelectorAll('#payment_methods_container .method-item');
+            const methods = Array.from(items).map(item => {
+                const titleInput = item.querySelector('.payment-method-title');
+                const descInput = item.querySelector('.payment-method-description');
+                return {
+                    title: titleInput ? titleInput.value.trim() : '',
+                    description: descInput ? descInput.value.trim() : ''
+                };
+            }).filter(method => method.title.length > 0);
+            
+            document.getElementById('doc_payment_methods').value = JSON.stringify(methods);
+        }
+        
+        // Загрузка сохраненных методов при открытии страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            // Загрузим сохраненные методы после загрузки настроек
+            setTimeout(() => {
+                loadDeliveryMethods();
+                loadPaymentMethods();
+            }, 500);
+        });
+        
+        function loadDeliveryMethods() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('documentsSettings') || '{}');
+                const container = document.getElementById('delivery_methods_container');
+                container.innerHTML = '';
+                
+                if (saved.delivery_methods && Array.isArray(saved.delivery_methods) && saved.delivery_methods.length > 0) {
+                    saved.delivery_methods.forEach(method => {
+                        addDeliveryMethod(method);
+                    });
+                } else {
+                    // Добавляем примеры по умолчанию
+                    addDeliveryMethod('Курьерская доставка по Москве и Санкт-Петербургу (1-2 дня)');
+                    addDeliveryMethod('Доставка в пункты выдачи (2-4 дня)');
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки способов доставки:', error);
+            }
+        }
+        
+        function loadPaymentMethods() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('documentsSettings') || '{}');
+                const container = document.getElementById('payment_methods_container');
+                container.innerHTML = '';
+                
+                if (saved.payment_methods && Array.isArray(saved.payment_methods) && saved.payment_methods.length > 0) {
+                    saved.payment_methods.forEach(method => {
+                        const title = typeof method === 'string' ? method.split('|')[0]?.trim() : method.title || '';
+                        const description = typeof method === 'string' ? method.split('|')[1]?.trim() : method.description || '';
+                        addPaymentMethod(title, description);
+                    });
+                } else {
+                    // Добавляем примеры по умолчанию
+                    addPaymentMethod('Банковской картой', 'Visa, MasterCard, МИР');
+                    addPaymentMethod('Наличными', 'При получении заказа');
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки способов оплаты:', error);
+            }
+        }
+        
+        // ============================================
+        // ФУНКЦИИ ДЛЯ ЗАГРУЗКИ ИЗОБРАЖЕНИЙ
+        // ============================================
+        
+        let currentImageMode = 'url'; // 'url' или 'file'
+        let uploadedImageBase64 = null;
+        
+        // Делаем переменные доступными глобально
+        window.currentImageMode = currentImageMode;
+        window.uploadedImageBase64 = uploadedImageBase64;
+        
+        // Переключение между URL и загрузкой файла
+        function toggleImageUploadMode(mode) {
+            currentImageMode = mode;
+            window.currentImageMode = mode;
+            
+            // Обновляем кнопки
+            document.querySelectorAll('.image-upload-toggle').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.mode === mode) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // Показываем/скрываем соответствующие поля
+            const urlWrapper = document.getElementById('productImageUrlWrapper');
+            const fileWrapper = document.getElementById('productImageFileWrapper');
+            
+            if (mode === 'url') {
+                urlWrapper.style.display = 'block';
+                fileWrapper.style.display = 'none';
+                // Очищаем загруженное изображение
+                uploadedImageBase64 = null;
+                window.uploadedImageBase64 = null;
+                removeImagePreview();
+            } else {
+                urlWrapper.style.display = 'none';
+                fileWrapper.style.display = 'block';
+                // Очищаем URL поле
+                const urlInput = document.getElementById('productImage');
+                if (urlInput) urlInput.value = '';
+            }
+        }
+        
+        // Обработка выбора файла
+        function handleImageFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // Проверяем тип файла
+            if (!file.type.startsWith('image/')) {
+                alert('Пожалуйста, выберите файл изображения (JPG, PNG, GIF и т.д.)');
+                return;
+            }
+            
+            // Проверяем размер файла (макс 5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                alert('Размер файла не должен превышать 5MB');
+                return;
+            }
+            
+            // Читаем файл и конвертируем в base64
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedImageBase64 = e.target.result;
+                window.uploadedImageBase64 = uploadedImageBase64;
+                showImagePreview(uploadedImageBase64);
+            };
+            reader.onerror = function() {
+                alert('Ошибка при чтении файла');
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // Показ предпросмотра изображения
+        function showImagePreview(imageSrc) {
+            const preview = document.getElementById('productImagePreview');
+            const previewImg = document.getElementById('productImagePreviewImg');
+            
+            if (preview && previewImg) {
+                previewImg.src = imageSrc;
+                preview.style.display = 'block';
+            }
+        }
+        
+        // Удаление предпросмотра
+        function removeImagePreview() {
+            const preview = document.getElementById('productImagePreview');
+            const fileInput = document.getElementById('productImageFile');
+            
+            if (preview) {
+                preview.style.display = 'none';
+            }
+            if (fileInput) {
+                fileInput.value = '';
+            }
+            uploadedImageBase64 = null;
+            window.uploadedImageBase64 = null;
+        }
+        
+        // Получение изображения для сохранения (URL или base64)
+        function getProductImage() {
+            const mode = window.currentImageMode || currentImageMode;
+            const base64 = window.uploadedImageBase64 || uploadedImageBase64;
+            
+            if (mode === 'file' && base64) {
+                return base64;
+            } else {
+                const urlInput = document.getElementById('productImage');
+                return urlInput ? urlInput.value.trim() : '';
+            }
+        }
+        
+        // Делаем функции доступными глобально
+        window.toggleImageUploadMode = toggleImageUploadMode;
+        window.handleImageFileSelect = handleImageFileSelect;
+        window.showImagePreview = showImagePreview;
+        window.removeImagePreview = removeImagePreview;
+        window.getProductImage = getProductImage;
+        window.resetProductImageForm = resetProductImageForm;
+
+        // Сброс формы изображения
+        function resetProductImageForm() {
+            currentImageMode = 'url';
+            window.currentImageMode = 'url';
+            uploadedImageBase64 = null;
+            window.uploadedImageBase64 = null;
+            
+            // Сбрасываем переключатели
+            document.querySelectorAll('.image-upload-toggle').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.mode === 'url') {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // Показываем URL поле, скрываем файл
+            const urlWrapper = document.getElementById('productImageUrlWrapper');
+            const fileWrapper = document.getElementById('productImageFileWrapper');
+            if (urlWrapper) urlWrapper.style.display = 'block';
+            if (fileWrapper) fileWrapper.style.display = 'none';
+            
+            // Очищаем поля
+            const urlInput = document.getElementById('productImage');
+            const fileInput = document.getElementById('productImageFile');
+            if (urlInput) urlInput.value = '';
+            if (fileInput) fileInput.value = '';
+            
+            removeImagePreview();
+        }
+    </script>
 </body>
 </html>

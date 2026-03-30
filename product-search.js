@@ -8,12 +8,8 @@ const productsData = {};
 
 // Отладочная функция для проверки содержимого productsData
 function logProductsData() {
-  console.log('=== СОДЕРЖИМОЕ PRODUCTSDATA ===');
-  console.log('Всего товаров:', Object.keys(productsData).length);
   Object.entries(productsData).forEach(([id, product]) => {
-    console.log(`ID: ${id}, Название: ${product.title}, Артикул: ${product.sku}`);
   });
-  console.log('===============================');
 }
 
 /**
@@ -59,7 +55,6 @@ function handleSearchInput() {
     const query = this.value.trim().toLowerCase();
     const productCardSelector = this._productCardSelector || '.product-card';
     
-    console.log('Поисковый запрос:', query);
     
     // Если запрос пустой, показываем все товары
     if (query.length === 0) {
@@ -86,7 +81,6 @@ function handleSearchInput() {
       searchQuery = query.substring('описание:'.length).trim();
     }
     
-    console.log('Тип поиска:', searchType, 'Запрос:', searchQuery);
     
     // Если после удаления префикса запрос пустой, показываем все товары
     if (searchQuery.length === 0) {
@@ -97,7 +91,6 @@ function handleSearchInput() {
     // Найдем все карточки товаров
     const productCards = document.querySelectorAll(productCardSelector);
     
-    console.log('Найдено карточек товаров:', productCards.length);
     
     // Если карточек товаров нет, выходим
     if (productCards.length === 0) {
@@ -131,8 +124,11 @@ function handleSearchInput() {
           return;
         }
         
-        // Получаем название товара из карточки
+        // Получаем данные из DOM и data-атрибутов
         const cardTitle = card.querySelector('.product-card__title')?.textContent || '';
+        const cardSku = card.getAttribute('data-sku') || card.querySelector('.product-card__sku')?.textContent || '';
+        const cardCategory = card.getAttribute('data-category') || '';
+        const cardDescription = card.querySelector('.product-card__description')?.textContent || '';
         
         // Ищем соответствующий товар в productsData
         let product = productsData[productId];
@@ -146,41 +142,36 @@ function handleSearchInput() {
               break;
             }
           }
-          
-          // Если товар все еще не найден, пропускаем карточку
-          if (!product) {
-            return;
-          }
         }
+        
+        // Используем данные из productsData, если они есть, иначе используем данные из DOM
+        const productTitle = (product?.title || cardTitle).toLowerCase();
+        const productSku = (product?.sku || cardSku).toLowerCase();
+        const productCategory = (product?.category || cardCategory).toLowerCase();
+        const productDescription = (product?.description || cardDescription).toLowerCase();
         
         // Проверяем соответствие в зависимости от типа поиска
         let isMatch = false;
         
         switch (searchType) {
           case 'name':
-            isMatch = (product.title || '').toLowerCase().includes(searchQuery);
+            isMatch = productTitle.includes(searchQuery);
             break;
           case 'sku':
-            isMatch = (product.sku || '').toLowerCase().includes(searchQuery);
-            console.log('Поиск по артикулу:', product.sku, 'Запрос:', searchQuery, 'Совпадение:', isMatch);
+            isMatch = productSku.includes(searchQuery);
             break;
           case 'category':
-            isMatch = (product.category || '').toLowerCase().includes(searchQuery);
+            isMatch = productCategory.includes(searchQuery);
             break;
           case 'description':
-            isMatch = (product.description || '').toLowerCase().includes(searchQuery);
+            isMatch = productDescription.includes(searchQuery);
             break;
           default:
             // Для типа 'all' проверяем все поля
-            const titleLower = (product.title || '').toLowerCase();
-            const descLower = (product.description || '').toLowerCase();
-            const categoryLower = (product.category || '').toLowerCase();
-            const skuLower = (product.sku || '').toLowerCase();
-            
-            isMatch = titleLower.includes(searchQuery) || 
-                     descLower.includes(searchQuery) || 
-                     categoryLower.includes(searchQuery) || 
-                     skuLower.includes(searchQuery);
+            isMatch = productTitle.includes(searchQuery) || 
+                     productDescription.includes(searchQuery) || 
+                     productCategory.includes(searchQuery) || 
+                     productSku.includes(searchQuery);
         }
         
         // Если есть совпадение, показываем карточку товара
@@ -219,26 +210,21 @@ window.handleSearchInput = handleSearchInput;
  */
 function updateProductsData(products) {
   if (!products) {
-    console.log('updateProductsData: products не переданы');
     return;
   }
   
   if (!Array.isArray(products)) {
-    console.log('updateProductsData: products не является массивом');
     return;
   }
   
   if (products.length === 0) {
-    console.log('updateProductsData: массив товаров пуст');
     return;
   }
   
-  console.log('updateProductsData: обновляем данные для', products.length, 'товаров');
   
   // Обновляем productsData с данными с сервера, не удаляя существующие товары
   products.forEach(product => {
     if (!product.id) {
-      console.log('updateProductsData: товар без ID пропущен:', product);
       return;
     }
     
@@ -252,10 +238,8 @@ function updateProductsData(products) {
       image_url: product.image_url || ''
     };
     
-    console.log('updateProductsData: добавлен товар', product.id, 'с артикулом:', product.sku);
   });
   
-  console.log('updateProductsData: всего товаров в productsData:', Object.keys(productsData).length);
   
   // Вызываем отладочную функцию для проверки данных
   logProductsData();
@@ -307,7 +291,7 @@ function showNoResultsMessage(query) {
       <i class="fas fa-search"></i>
     </div>
     <h3>По запросу «${query}» ничего не найдено</h3>
-    <p>Попробуйте изменить запрос или выбрать другую категорию</p>
+    <p>Попробуйте изменить запрос или перепроверить данные</p>
   `;
   
   noResultsEl.style.display = 'flex';

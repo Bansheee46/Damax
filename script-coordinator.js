@@ -86,7 +86,6 @@ window.scriptCoordinator = {
             }
         }
         
-        console.log('✅ Состояние UI успешно сброшено');
     }
 };
 
@@ -98,6 +97,7 @@ window.logoutCoordinator = {
         localStorage.removeItem('userData');
         localStorage.removeItem('userName');
         localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('adminLoggedIn'); // Очищаем флаг администратора
         
         // Сбрасываем состояние UI
         window.scriptCoordinator.resetAfterLogout();
@@ -106,7 +106,6 @@ window.logoutCoordinator = {
         if (typeof showNotification === 'function') {
             showNotification('Вы успешно вышли из системы', 'success');
         } else {
-            console.log('Выход выполнен успешно');
         }
         
         // Анимированная перезагрузка страницы с технической темой
@@ -124,6 +123,5 @@ window.logoutCoordinator = {
 
 // Инициализация при загрузке страницы
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('🔄 Скрипт-координатор инициализирован');
     window.scriptCoordinator.initialized = true;
 }); 

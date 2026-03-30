@@ -1,0 +1,43 @@
+# Включаем mod_rewrite
+RewriteEngine On
+
+# ── Кеш-бастинг: убираем ?v=... параметры ─────────────────────────────────
+RewriteCond %{QUERY_STRING} ^v=.*$
+RewriteRule ^(.*)$ /$1? [R=301,L]
+
+# ── Канонические URL: редирект .html → без расширения ─────────────────────
+RewriteCond %{THE_REQUEST} \s/mobile\.html(\?[^\s]*)?\s [NC]
+RewriteRule ^mobile\.html$ /mobile [R=301,L]
+
+RewriteCond %{THE_REQUEST} \s/desktop\.html(\?[^\s]*)?\s [NC]
+RewriteRule ^desktop\.html$ /desktop [R=301,L]
+
+# ── Роутинг корневого URL: серверная детекция устройства ───────────────────
+# Приоритет 1: cookie-предпочтение пользователя (mobile)
+RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{HTTP_COOKIE} (?:^|;\s*)preferredVersion=mobile [NC]
+RewriteRule ^ /mobile [R=302,L]
+
+# Приоритет 2: cookie-предпочтение пользователя (desktop)
+RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{HTTP_COOKIE} (?:^|;\s*)preferredVersion=desktop [NC]
+RewriteRule ^ /desktop [R=302,L]
+
+# Приоритет 3: детекция по User-Agent → мобильное устройство
+RewriteCond %{REQUEST_URI} ^/?$
+RewriteCond %{HTTP_USER_AGENT} "android|iphone|ipad|ipod|opera\s*mini|iemobile|mobile" [NC]
+RewriteRule ^ /mobile [R=302,L]
+
+# Приоритет 4: всё остальное → десктоп
+RewriteCond %{REQUEST_URI} ^/?$
+RewriteRule ^ /desktop [R=302,L]
+
+# ── Внутренние ревайты: /mobile и /desktop без .html ──────────────────────
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^mobile/?$ mobile.html [L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^desktop/?$ desktop.html [L]
+

@@ -883,7 +883,6 @@ function playSound(soundName, volumeMultiplier = 1) {
   // Проверяем, было ли взаимодействие пользователя с документом
   if (!document.body.classList.contains('user-interacted')) {
     // Если пользователь не взаимодействовал с документом, не воспроизводим звук
-    console.log('Звук не воспроизводится - пользователь не взаимодействовал с документом');
     return;
   }
   
@@ -1081,13 +1080,9 @@ let settingsLoaded = false; // Флаг для предотвращения по
 
 async function loadAndApplySettings() {
   if (settingsLoaded) {
-    console.log('settings:DEBUG Настройки уже загружены, пропускаем повторную загрузку');
     return;
   }
   
-  console.log('settings:1118 Начало загрузки настроек...');
-  console.log('settings:DEBUG DOM готов:', document.readyState);
-  console.log('settings:DEBUG URL страницы:', window.location.href);
   
   try {
     // Попытка получить настройки с разных URL
@@ -1110,25 +1105,20 @@ async function loadAndApplySettings() {
             'Expires': '0'
           }
         });
-        console.log(`settings:1121 Статус ответа от ${url}: ${response.status} ${response.statusText}`);
         
         if (response.ok) {
           const responseText = await response.text();
-          console.log(`settings:1128 Получен ответ от сервера: ${responseText.substring(0, 100)}...`);
           settingsData = JSON.parse(responseText);
-          console.log('settings:1133 JSON успешно распарсен');
           successUrl = url;
           break;
         }
       } catch (err) {
-        console.log(`settings:1138 Ошибка при загрузке с ${url}: ${err.message}`);
       }
     }
     
     // Если удалось получить настройки
     if (settingsData) {
       const CFG = window.SITE_CONFIG || {};
-      console.log('settings:1141 Полученные настройки:', settingsData);
       
       // Применяем фавиконку
       if (settingsData.site_favicon) {
@@ -1141,7 +1131,6 @@ async function loadAndApplySettings() {
         // Если URL относительный, сделаем его абсолютным относительно Flask-сервера
         if (faviconUrl.startsWith('/uploads/') && successUrl.includes('localhost:5000')) {
           faviconUrl = 'http://localhost:5000' + faviconUrl;
-          console.log('settings:1534 Преобразован URL фавиконки:', faviconUrl);
         }
         
         // Удаляем существующие теги favicon
@@ -1154,9 +1143,7 @@ async function loadAndApplySettings() {
         link.href = faviconUrl;
         link.type = 'image/x-icon';  // Или другой тип в зависимости от расширения файла
         document.head.appendChild(link);
-        console.log('settings:1546 Фавиконка успешно применена:', faviconUrl);
       } else {
-        console.log('settings:1548 Не удалось получить favicon из настроек');
       }
       
       // Применяем название сайта: только из SITE_CONFIG, без серверного fallback
@@ -1172,14 +1159,11 @@ async function loadAndApplySettings() {
         logoElements.forEach(element => {
           element.textContent = siteNameToApply;
         });
-        console.log('settings:site_name Применено название сайта:', siteNameToApply);
       }
       
       // Обрабатываем телефон
       const phoneElements = document.querySelectorAll('.footer__phone, .footer__contact.footer__phone');
-      console.log('settings:DEBUG Найдено элементов телефона:', phoneElements.length);
       phoneElements.forEach((el, index) => {
-        console.log(`settings:DEBUG Элемент телефона ${index}:`, el.className, el.textContent);
       });
       
       {
@@ -1195,20 +1179,16 @@ async function loadAndApplySettings() {
               element.innerHTML = `Телефон: ${phone}`;
             }
           });
-          console.log('settings:contact_phone Применен телефон:', phone);
         } else {
           phoneElements.forEach(element => {
             element.style.display = 'none';
           });
-          console.log('settings:1580 Контактный телефон не указан, скрываем элементы');
         }
       }
       
       // Обрабатываем email
       const emailElements = document.querySelectorAll('.footer__email, .footer__contact.footer__email');
-      console.log('settings:DEBUG Найдено элементов email:', emailElements.length);
       emailElements.forEach((el, index) => {
-        console.log(`settings:DEBUG Элемент email ${index}:`, el.className, el.textContent);
       });
       
       {
@@ -1224,20 +1204,16 @@ async function loadAndApplySettings() {
               element.innerHTML = `Email: ${email}`;
             }
           });
-          console.log('settings:contact_email Применен email:', email);
         } else {
           emailElements.forEach(element => {
             element.style.display = 'none';
           });
-          console.log('settings:1703 Контактный email не указан, скрываем элементы');
         }
       }
       
       // Обрабатываем адрес
       const addressElements = document.querySelectorAll('.footer__address, .footer__contact.footer__address');
-      console.log('settings:DEBUG Найдено элементов адреса:', addressElements.length);
       addressElements.forEach((el, index) => {
-        console.log(`settings:DEBUG Элемент адреса ${index}:`, el.className, el.textContent);
       });
       
       {
@@ -1259,20 +1235,16 @@ async function loadAndApplySettings() {
             link.href = `https://maps.google.com/maps?q=${encodeURIComponent(address)}`;
             link.textContent = address;
           });
-          console.log('settings:address Применен адрес:', address);
         } else {
           addressElements.forEach(element => {
             element.style.display = 'none';
           });
-          console.log('settings:1729 Адрес не указан, скрываем элементы');
         }
       }
       
       // Обрабатываем режим работы
       const hoursElements = document.querySelectorAll('.footer__hours, .footer__contact.footer__hours');
-      console.log('settings:DEBUG Найдено элементов режима работы:', hoursElements.length);
       hoursElements.forEach((el, index) => {
-        console.log(`settings:DEBUG Элемент режима работы ${index}:`, el.className, el.textContent);
       });
       
       if (settingsData.working_hours && settingsData.working_hours.trim() !== '') {
@@ -1280,18 +1252,14 @@ async function loadAndApplySettings() {
           element.style.display = '';
           if (element.tagName.toLowerCase() === 'p') {
             element.innerHTML = `Режим работы: ${settingsData.working_hours}`;
-            console.log('settings:DEBUG Обновлен режим работы:', element.innerHTML);
           } else {
             element.textContent = settingsData.working_hours;
-            console.log('settings:DEBUG Обновлен режим работы:', element.textContent);
           }
         });
-        console.log('settings:1742 Режим работы обновлен:', settingsData.working_hours);
       } else {
         hoursElements.forEach(element => {
           element.style.display = 'none';
         });
-        console.log('settings:1746 Режим работы не указан, скрываем элементы');
       }
       
       // Обновляем ссылки на соцсети
@@ -1318,7 +1286,6 @@ async function loadAndApplySettings() {
           socialLinks.forEach(link => {
             link.href = url;
             link.style.display = ''; // Показываем ссылку
-            console.log(`settings:1774 Ссылка на ${platform} обновлена:`, url);
           });
           
           // Для совместимости ищем также по старым селекторам
@@ -1338,7 +1305,6 @@ async function loadAndApplySettings() {
             link.style.display = ''; // Показываем ссылку
           });
         } else {
-          console.log(`settings:1794 Соцсеть ${platform} не имеет URL - скрываем иконку`);
         }
       }
       
@@ -1351,7 +1317,6 @@ async function loadAndApplySettings() {
         const socialSections = document.querySelectorAll('.footer__social');
         socialSections.forEach(section => {
           section.style.display = 'none';
-          console.log('settings:1806 Все соцсети скрыты, скрываем блок footer__social');
         });
         
         // Находим секции, которые содержат иконки соцсетей
@@ -1359,7 +1324,6 @@ async function loadAndApplySettings() {
           const parentSection = iconsBlock.closest('.footer__section');
           if (parentSection) {
             parentSection.style.display = 'none';
-            console.log('settings:1814 Все соцсети скрыты, скрываем родительскую секцию');
           }
         });
       } else {
@@ -1367,7 +1331,6 @@ async function loadAndApplySettings() {
         const socialSections = document.querySelectorAll('.footer__social');
         socialSections.forEach(section => {
           section.style.display = '';
-          console.log('settings:1822 Есть видимые соцсети, показываем блок footer__social');
         });
         
         // Находим секции, которые содержат иконки соцсетей
@@ -1375,7 +1338,6 @@ async function loadAndApplySettings() {
           const parentSection = iconsBlock.closest('.footer__section');
           if (parentSection) {
             parentSection.style.display = '';
-            console.log('settings:1830 Есть видимые соцсети, показываем родительскую секцию');
           }
         });
       }
@@ -1388,12 +1350,10 @@ async function loadAndApplySettings() {
       if (visibleContacts.length === 0) {
         contactSections.forEach(section => {
           section.style.display = 'none';
-          console.log('settings:1756 Нет видимых контактов, скрываем блок контактов');
         });
       } else {
         contactSections.forEach(section => {
           section.style.display = '';
-          console.log('settings:1760 Есть видимые контакты, показываем блок контактов');
         });
       }
       
@@ -1407,13 +1367,10 @@ async function loadAndApplySettings() {
         toggleDeliveryBlocks();
       } else {
         // Функция не существует, пропускаем вызов
-        console.log('settings:1360 Функция toggleDeliveryBlocks не найдена в глобальном контексте');
       }
       
-      console.log('settings:1364 Все настройки успешно применены');
       settingsLoaded = true; // Устанавливаем флаг успешной загрузки
     } else {
-      console.log('settings:1366 Не удалось получить настройки');
     }
   } catch (error) {
     console.error('settings:1364 Ошибка при загрузке настроек:', error);
@@ -1430,7 +1387,6 @@ window.loadAndApplySettings = loadAndApplySettings;
 
 // Функция для ручного тестирования настроек
 window.testSettings = function() {
-  console.log('testSettings: Начинаем ручное тестирование настроек');
   settingsLoaded = false; // Сбрасываем флаг для повторного тестирования
   return loadAndApplySettings();
 };
@@ -1510,7 +1466,6 @@ function lockBrandingToStaticText() {
   
   // Инициализируем настройки при загрузке страницы
   document.addEventListener('DOMContentLoaded', function() {
-    console.log('Модуль настроек загружен');
     
     // Удаляем старый хак для кнопки сохранения, он больше не нужен
     
@@ -1530,7 +1485,6 @@ function lockBrandingToStaticText() {
       document.addEventListener(eventType, function() {
         if (!document.body.classList.contains('user-interacted')) {
           document.body.classList.add('user-interacted');
-          console.log('Пользователь взаимодействовал с документом - звук разрешен');
         }
       }, { once: true });
     });

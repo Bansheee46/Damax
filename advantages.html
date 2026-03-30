@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Наши преимущества - «ДАМАКС»</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80' font-family='Cinzel'>D</text></svg>" type="image/svg+xml">
+    <link rel="stylesheet" href="desktop-styles.css">
+    <link rel="stylesheet" href="desktop-styles-fixed.css">
+    <link rel="stylesheet" href="dark-theme-improved.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="/fonts/fonts.css">
+    <script src="local-data.js?v=9"></script>
+    <script src="api-client.js"></script>
+    <style>
+        .advantages-page {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 3rem;
+            background: var(--bg-primary);
+            border-radius: var(--radius-large);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .advantages-page::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(220, 38, 38, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .advantages-page__header {
+            text-align: center;
+            margin-bottom: 4rem;
+            padding-bottom: 2rem;
+            position: relative;
+        }
+
+        .advantages-page__header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #C9897B, transparent);
+            border-radius: 2px;
+        }
+
+        .advantages-page__title {
+            font-family: 'Cinzel', serif;
+            color: var(--text-primary);
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            position: relative;
+            display: inline-block;
+        }
+
+        .advantages-page__title::before {
+            content: '⭐';
+            font-size: 2.5rem;
+            margin-right: 1rem;
+            vertical-align: middle;
+        }
+
+        .advantages-page__section {
+            margin-bottom: 3rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .advantages-page__grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+
+        .advantages-page__card {
+            background: var(--bg-secondary);
+            padding: 2.5rem;
+            border-radius: var(--radius-medium);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            border-top: 4px solid #C9897B;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .advantages-page__card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 12px 30px rgba(220, 38, 38, 0.15);
+        }
+
+        .advantages-page__icon {
+            font-size: 3.5rem;
+            color: #C9897B;
+            margin-bottom: 1.5rem;
+            display: block;
+        }
+
+        .advantages-page__card-title {
+            font-family: 'Cinzel', serif;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .advantages-page__text {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            font-size: 1.05rem;
+        }
+
+        .advantages-page__back-link {
+            display: inline-flex;
+            align-items: center;
+            color: #C9897B;
+            text-decoration: none;
+            margin-top: 3rem;
+            padding: 0.8rem 2rem;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-medium);
+            transition: all 0.3s ease;
+            border: 2px solid #C9897B;
+            font-weight: 600;
+        }
+
+        .advantages-page__back-link:hover {
+            color: #fff;
+            background: #C9897B;
+            transform: translateX(-5px);
+            box-shadow: 0 5px 15px rgba(201, 137, 123, 0.3);
+        }
+
+        .advantages-page__back-link i {
+            margin-right: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .advantages-page {
+                padding: 2rem 1.5rem;
+            }
+            .advantages-page__title {
+                font-size: 2rem;
+            }
+            .advantages-page__grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <div class="content-wrapper">
+            <div class="advantages-page" data-aos="fade-up">
+                <div class="advantages-page__header">
+                    <h1 class="advantages-page__title">Наши преимущества</h1>
+                </div>
+
+                <div class="advantages-page__grid" id="advantagesContent">
+                    <!-- Преимущества будут загружены динамически из localStorage -->
+                </div>
+
+                <a href="index.html" class="advantages-page__back-link">
+                    <i class="fas fa-arrow-left"></i>
+                    Вернуться на главную
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
+    <script>
+        AOS.init({
+            duration: 800,
+            once: true
+        });
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            try {
+                let pageData = null;
+                if (typeof window.getSiteDataFromServer === 'function') {
+                    try { pageData = await window.getSiteDataFromServer(); } catch (e) {}
+                }
+
+                const advantages = (pageData && pageData.advantagesSections) || JSON.parse(localStorage.getItem('advantagesSections') || '[]');
+                const container = document.getElementById('advantagesContent');
+                
+                if (container) {
+                    if (advantages.length > 0) {
+                        renderAdvantages(advantages);
+                    } else {
+                        container.innerHTML = getDefaultAdvantages();
+                    }
+                }
+            } catch (e) {
+                console.error('Ошибка загрузки преимуществ:', e);
+            }
+        });
+
+        function renderAdvantages(sections) {
+            const container = document.getElementById('advantagesContent');
+            container.innerHTML = '';
+            
+            sections.forEach((section, index) => {
+                const card = document.createElement('div');
+                card.className = 'advantages-page__card';
+                card.setAttribute('data-aos', 'fade-up');
+                card.setAttribute('data-aos-delay', (index * 100).toString());
+                
+                // Пытаемся найти иконку в тексте или используем дефолтную
+                const iconClass = section.icon || 'fas fa-star';
+                
+                card.innerHTML = `
+                    <i class="${iconClass} advantages-page__icon"></i>
+                    <h3 class="advantages-page__card-title">${section.title}</h3>
+                    <p class="advantages-page__text">${section.content.replace(/\n/g, '<br>')}</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function getDefaultAdvantages() {
+            return `
+                <div class="advantages-page__card" data-aos="fade-up" data-aos-delay="100">
+                    <i class="fas fa-check-circle advantages-page__icon"></i>
+                    <h3 class="advantages-page__card-title">Оригинальные запчасти</h3>
+                    <p class="advantages-page__text">Мы поставляем только сертифицированные и оригинальные комплектующие напрямую от заводов-изготовителей.</p>
+                </div>
+                <div class="advantages-page__card" data-aos="fade-up" data-aos-delay="200">
+                    <i class="fas fa-truck-loading advantages-page__icon"></i>
+                    <h3 class="advantages-page__card-title">Быстрая доставка</h3>
+                    <p class="advantages-page__text">Собственная логистика и наличие на складе позволяют нам отгружать заказы в день оформления.</p>
+                </div>
+                <div class="advantages-page__card" data-aos="fade-up" data-aos-delay="300">
+                    <i class="fas fa-percentage advantages-page__icon"></i>
+                    <h3 class="advantages-page__card-title">Гибкие цены</h3>
+                    <p class="advantages-page__text">Для постоянных клиентов и оптовых покупателей действует система скидок и специальные условия оплаты.</p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
+

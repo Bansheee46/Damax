@@ -16,3 +16,15 @@ Thumbs.db
 
 # Игнорировать .env
 *.env
+.env
+
+# Admin credentials (never commit real passwords)
+admin-credentials.php
+
+# Runtime data files (generated on server)
+orders.json
+site-data.json
+
+                                                                                                                                                                         
+
+                                                                                                                                                                         

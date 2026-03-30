@@ -121,49 +121,28 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Добавляем прямой обработчик поиска
     searchInput.addEventListener('input', function() {
-      // Проверяем наличие глобальной функции handleSearchInput
-      if (typeof window.handleSearchInput === 'function') {
-        window.handleSearchInput.call(this);
-      } else {
-        // Простая реализация поиска
-        const query = this.value.trim().toLowerCase();
-        if (query.length === 0) {
-          // Показываем все товары
-          document.querySelectorAll('.product-card').forEach(card => {
-            card.style.display = '';
-          });
-          return;
-        }
-        
-        // Определяем тип поиска
+      const query = this.value.trim();
+      
+      // Используем новый модуль поиска, если доступен
+      if (window.searchProductsOnPage) {
+        // Обрабатываем префиксы для активации кнопок
         let searchType = 'all';
-        let searchQuery = query;
-        
-        if (query.startsWith('название:')) {
+        if (query.toLowerCase().startsWith('название:')) {
           searchType = 'name';
-          searchQuery = query.replace('название:', '').trim();
-          
-          // Активируем соответствующую кнопку, если она еще не активна
           const nameOption = document.querySelector('.search-option[data-search-type="name"]');
           if (nameOption && !nameOption.classList.contains('option-active')) {
             document.querySelectorAll('.search-option').forEach(opt => opt.classList.remove('option-active'));
             nameOption.classList.add('option-active');
           }
-        } else if (query.startsWith('артикул:')) {
+        } else if (query.toLowerCase().startsWith('артикул:')) {
           searchType = 'sku';
-          searchQuery = query.replace('артикул:', '').trim();
-          
-          // Активируем соответствующую кнопку, если она еще не активна
           const skuOption = document.querySelector('.search-option[data-search-type="sku"]');
           if (skuOption && !skuOption.classList.contains('option-active')) {
             document.querySelectorAll('.search-option').forEach(opt => opt.classList.remove('option-active'));
             skuOption.classList.add('option-active');
           }
-        } else if (query.startsWith('категория:')) {
+        } else if (query.toLowerCase().startsWith('категория:')) {
           searchType = 'category';
-          searchQuery = query.replace('категория:', '').trim();
-          
-          // Активируем соответствующую кнопку, если она еще не активна
           const categoryOption = document.querySelector('.search-option[data-search-type="category"]');
           if (categoryOption && !categoryOption.classList.contains('option-active')) {
             document.querySelectorAll('.search-option').forEach(opt => opt.classList.remove('option-active'));
@@ -171,46 +150,40 @@ document.addEventListener('DOMContentLoaded', function() {
           }
         }
         
-        // Скрываем все товары
-        document.querySelectorAll('.product-card').forEach(card => {
-          card.style.display = 'none';
-        });
-        
-        // Показываем только те, которые соответствуют запросу
-        let visibleCount = 0;
-        document.querySelectorAll('.product-card').forEach(card => {
-          let match = false;
-          
-          if (searchType === 'name') {
-            const titleElement = card.querySelector('.product-card__title');
-            if (titleElement && titleElement.textContent.toLowerCase().includes(searchQuery)) {
-              match = true;
-            }
-          } else if (searchType === 'sku') {
-            const skuElement = card.querySelector('.product-card__sku');
-            if (skuElement && skuElement.textContent.toLowerCase().includes(searchQuery)) {
-              match = true;
-            }
-          } else if (searchType === 'category') {
-            const category = card.getAttribute('data-category');
-            if (category && category.toLowerCase().includes(searchQuery)) {
-              match = true;
-            }
+        // Вызываем функцию поиска
+        window.searchProductsOnPage(query);
+      } else if (typeof window.handleSearchInput === 'function') {
+        // Fallback на старую функцию, если новая недоступна
+        window.handleSearchInput.call(this);
+      } else {
+        // Простая реализация поиска как последний резерв
+        const queryLower = query.toLowerCase();
+        if (query.length === 0) {
+          if (window.showAllProductsOnPage) {
+            window.showAllProductsOnPage();
           } else {
-            // Поиск по всем полям
-            const cardText = card.textContent.toLowerCase();
-            if (cardText.includes(searchQuery)) {
-              match = true;
-            }
+            document.querySelectorAll('.product-card').forEach(card => {
+              card.style.display = '';
+            });
           }
+          return;
+        }
+        
+        // Простой поиск по всем полям
+        document.querySelectorAll('.product-card').forEach(card => {
+          const title = (card.querySelector('.product-card__title')?.textContent || '').toLowerCase();
+          const sku = (card.getAttribute('data-sku') || card.querySelector('.product-card__sku')?.textContent || '').toLowerCase();
+          const category = (card.getAttribute('data-category') || '').toLowerCase();
+          const matches = title.includes(queryLower) || sku.includes(queryLower) || category.includes(queryLower);
           
-          if (match) {
+          if (matches) {
             card.style.display = '';
             card.classList.add('search-highlight');
             setTimeout(() => {
               card.classList.remove('search-highlight');
             }, 1500);
-            visibleCount++;
+          } else {
+            card.style.display = 'none';
           }
         });
       }

@@ -1,5 +1,344 @@
 // Подключаем модуль настроек, интегрированный в основной код
 // Импортируем функцию showNotification из файла notification.js
+
+// Определяем функцию addToCart глобально, чтобы она была доступна сразу
+// Это решает проблему с порядком загрузки скриптов
+
+// ============================================
+// ФУНКЦИИ ДЛЯ РАБОТЫ С НАЛИЧИЕМ ТОВАРОВ (STOCK)
+// ============================================
+
+/**
+ * Получает информацию о наличии товара из localStorage
+ * @param {number|string} productId - ID товара
+ * @returns {number|null} - Количество товара в наличии или null если данных нет
+ */
+function getProductStock(productId) {
+  try {
+    const products = JSON.parse(localStorage.getItem('products') || '[]');
+    const product = products.find(p => String(p.id) === String(productId));
+    if (!product) {
+      console.warn(`Товар с ID ${productId} не найден`);
+      return null;
+    }
+    // Возвращаем stock, по умолчанию считаем что товар в наличии (null = неограниченно)
+    return product.stock !== undefined ? Number(product.stock) : null;
+  } catch (e) {
+    console.error('Ошибка при получении количества товара:', e);
+    return null;
+  }
+}
+
+/**
+ * Получает полные данные о товаре
+ * @param {number|string} productId - ID товара
+ * @returns {object|null} - Объект товара или null
+ */
+function getProductData(productId) {
+  try {
+    const products = JSON.parse(localStorage.getItem('products') || '[]');
+    return products.find(p => String(p.id) === String(productId)) || null;
+  } catch (e) {
+    console.error('Ошибка при получении данных товара:', e);
+    return null;
+  }
+}
+
+/**
+ * Получает количество товара уже добавленного в корзину
+ * @param {number|string} productId - ID товара
+ * @returns {number} - Количество товара в корзине
+ */
+function getCartQuantity(productId) {
+  try {
+    const cartItems = JSON.parse(localStorage.getItem('cartItems') || '[]');
+    const cartItem = cartItems.find(item => String(item.id) === String(productId));
+    return cartItem ? (cartItem.quantity || 1) : 0;
+  } catch (e) {
+    console.error('Ошибка при проверке корзины:', e);
+    return 0;
+  }
+}
+
+/**
+ * Проверяет доступность товара для добавления в корзину
+ * @param {number|string} productId - ID товара
+ * @param {number} requestedQuantity - Запрашиваемое количество
+ * @returns {object} - {available: boolean, stock: number|null, inCart: number, requested: number, maxAvailable: number}
+ */
+function checkStockAvailability(productId, requestedQuantity = 1) {
+  const stock = getProductStock(productId);
+  
+  // Если stock === null, значит товар в неограниченном количестве
+  if (stock === null) {
+    return { 
+      available: true, 
+      stock: null, 
+      inCart: 0, 
+      requested: requestedQuantity,
+      maxAvailable: Infinity
+    };
+  }
+  
+  const cartQuantity = getCartQuantity(productId);
+  const totalRequested = cartQuantity + requestedQuantity;
+  const maxAvailable = Math.max(0, stock - cartQuantity);
+  
+  return {
+    available: totalRequested <= stock,
+    stock: stock,
+    inCart: cartQuantity,
+    requested: totalRequested,
+    maxAvailable: maxAvailable
+  };
+}
+
+/**
+ * Обновляет отображение наличия товара на карточке
+ * @param {number|string} productId - ID товара
+ */
+function updateProductStockDisplay(productId) {
+  const productCard = document.querySelector(`.product-card[data-id="${productId}"]`);
+  if (!productCard) return;
+  
+  const stock = getProductStock(productId);
+  let stockDisplay = productCard.querySelector('.product-card__stock');
+  
+  // Создаем элемент отображения наличия если его нет
+  if (!stockDisplay) {
+    stockDisplay = document.createElement('div');
+    stockDisplay.className = 'product-card__stock';
+    const priceElement = productCard.querySelector('.product-card__price');
+    if (priceElement) {
+      priceElement.parentNode.insertBefore(stockDisplay, priceElement.nextSibling);
+    } else {
+      productCard.appendChild(stockDisplay);
+    }
+  }
+  
+  // Если stock === null, не показываем ничего (неограниченное количество)
+  if (stock === null) {
+    stockDisplay.style.display = 'none';
+    return;
+  }
+  
+  stockDisplay.style.display = 'block';
+  
+  // Обновляем отображение в зависимости от количества
+  if (stock === 0) {
+    stockDisplay.innerHTML = '<span class="stock-indicator stock-out">Нет в наличии</span>';
+    
+    // Делаем кнопку неактивной
+    const addBtn = productCard.querySelector('[data-action="add-to-cart"]');
+    if (addBtn) {
+      addBtn.disabled = true;
+      addBtn.textContent = 'Нет в наличии';
+      addBtn.classList.add('btn-disabled');
+    }
+  } else if (stock < 5) {
+    stockDisplay.innerHTML = `<span class="stock-indicator stock-low">Осталось ${stock} шт.</span>`;
+    
+    // Активируем кнопку
+    const addBtn = productCard.querySelector('[data-action="add-to-cart"]');
+    if (addBtn) {
+      addBtn.disabled = false;
+      addBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> В корзину';
+      addBtn.classList.remove('btn-disabled');
+    }
+  } else {
+    stockDisplay.innerHTML = `<span class="stock-indicator stock-available">В наличии: ${stock} шт.</span>`;
+    
+    // Активируем кнопку
+    const addBtn = productCard.querySelector('[data-action="add-to-cart"]');
+    if (addBtn) {
+      addBtn.disabled = false;
+      addBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> В корзину';
+      addBtn.classList.remove('btn-disabled');
+    }
+  }
+}
+
+// Экспортируем функции глобально
+window.getProductStock = getProductStock;
+window.getProductData = getProductData;
+window.getCartQuantity = getCartQuantity;
+window.checkStockAvailability = checkStockAvailability;
+window.updateProductStockDisplay = updateProductStockDisplay;
+
+
+// ============================================
+// ФУНКЦИЯ ДОБАВЛЕНИЯ В КОРЗИНУ С ПРОВЕРКОЙ НАЛИЧИЯ
+// ============================================
+
+// Создаем функцию
+const addToCartFunction = function(productId, title, price, image) {
+  // Проверяем, что productId существует и является числом
+  if (!productId || isNaN(parseInt(productId))) {
+    console.error('Ошибка: Невозможно добавить товар в корзину без корректного ID');
+    if (typeof window.showNotification === 'function') {
+      window.showNotification('Ошибка при добавлении товара в корзину', 'error');
+    }
+    return false;
+  }
+  
+  // ПРОВЕРКА НАЛИЧИЯ ТОВАРА
+  const stockCheck = checkStockAvailability(productId, 1);
+  
+  if (!stockCheck.available) {
+    // Товар недоступен в нужном количестве
+    let message = '';
+    if (stockCheck.stock === 0) {
+      message = `Товар "${title}" отсутствует в наличии`;
+    } else {
+      message = `Доступно только ${stockCheck.stock} шт. товара "${title}". В корзине уже ${stockCheck.inCart} шт.`;
+    }
+    
+    if (typeof window.showNotification === 'function') {
+      window.showNotification(message, 'warning');
+    } else {
+      alert(message);
+    }
+    
+    console.warn('🚫 Недостаточно товара в наличии:', stockCheck);
+    return false;
+  }
+  
+  // Ищем полные данные о товаре (для артикула)
+  const allProducts = window.LOCAL_PRODUCTS || JSON.parse(localStorage.getItem('products') || '[]');
+  const fullProduct = allProducts.find(p => String(p.id) === String(productId));
+
+  // Создаем объект товара с корректным ID
+  const item = {
+    id: parseInt(productId),
+    title: title,
+    price: parseInt(price.toString().replace(/[^\d]/g, '')),
+    image: image,
+    quantity: 1,
+    sku: fullProduct ? (fullProduct.sku || '') : '',
+    category: fullProduct ? (fullProduct.category || '') : ''
+  };
+  
+  // Получаем актуальные данные корзины из localStorage
+  let currentCartItems = [];
+  try {
+    const stored = localStorage.getItem('cartItems');
+    if (stored) {
+      currentCartItems = JSON.parse(stored);
+    }
+  } catch (e) {
+    console.error('Ошибка при чтении корзины из localStorage:', e);
+    currentCartItems = [];
+  }
+  
+  // Проверяем, есть ли товар уже в корзине
+  const existingItemIndex = currentCartItems.findIndex(cartItem => cartItem.id === item.id);
+  
+  if (existingItemIndex !== -1) {
+    currentCartItems[existingItemIndex].quantity += 1;
+  } else {
+    currentCartItems.push(item);
+  }
+  
+  // Сохраняем в localStorage
+  localStorage.setItem('cartItems', JSON.stringify(currentCartItems));
+  
+  // Обновляем глобальную переменную cartItems, если она существует
+  if (typeof window.cartItems !== 'undefined') {
+    window.cartItems = currentCartItems;
+  }
+  
+  // Обновляем счетчик корзины, если функция доступна
+  if (typeof window.updateCartCount === 'function') {
+    window.updateCartCount();
+  } else if (typeof updateCartCount === 'function') {
+    updateCartCount();
+  }
+  
+  // Добавляем анимацию к иконке корзины
+  const cartIconEl = document.querySelector('.cart-icon') || 
+                     document.querySelector('[data-cart-icon]') ||
+                     document.querySelector('.header__cart-icon');
+  if (cartIconEl) {
+    cartIconEl.classList.add('item-added');
+    setTimeout(() => cartIconEl.classList.remove('item-added'), 500);
+  }
+  
+  // Добавляем анимацию к счетчику корзины
+  const cartCountEl = document.querySelector('.cart-count') || 
+                      document.querySelector('[data-cart-count]') ||
+                      document.querySelector('.header__cart-count');
+  if (cartCountEl) {
+    cartCountEl.classList.add('updating');
+    setTimeout(() => cartCountEl.classList.remove('updating'), 500);
+    // Обновляем текст счетчика
+    const totalItems = currentCartItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
+    cartCountEl.textContent = totalItems;
+  }
+  
+  // Добавляем эффект летящего товара
+  const productImage = document.querySelector(`.product-modal__image img`) || 
+                      document.querySelector(`[data-id="${productId}"] img`);
+  if (productImage && cartIconEl) {
+    if (typeof createFlyingElement === 'function') {
+      createFlyingElement(productImage, cartIconEl);
+    } else if (typeof window.createFlyingElement === 'function') {
+      window.createFlyingElement(productImage, cartIconEl);
+    }
+  }
+  
+  // Воспроизводим звук добавления в корзину
+  if (window.settingsModule && typeof window.settingsModule.playSound === 'function') {
+    window.settingsModule.playSound('add-to-cart');
+  }
+  
+  // Показываем уведомление об успешном добавлении
+  if (typeof window.showNotification === 'function') {
+    window.showNotification(`Товар "${title}" добавлен в корзину`, 'success');
+  }
+  
+  // Обновляем отображение наличия на карточке товара
+  updateProductStockDisplay(productId);
+  
+  // Проверяем оставшееся количество товара
+  const remainingStock = getProductStock(productId);
+  const currentCartQty = getCartQuantity(productId);
+  
+  // Скрываем товар из списка только если он закончился
+  if (remainingStock !== null && currentCartQty >= remainingStock) {
+    const productCard = document.querySelector(`.product-card[data-id="${productId}"]`);
+    if (productCard) {
+      // Добавляем плавную анимацию исчезновения
+      productCard.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+      productCard.style.opacity = '0';
+      productCard.style.transform = 'scale(0.9)';
+      
+      // Удаляем элемент после анимации
+      setTimeout(() => {
+        productCard.remove();
+      }, 300);
+    }
+  }
+  
+  return true;
+};
+
+// Экспортируем функцию с защитой от перезаписи
+if (typeof window.addToCart === 'undefined' || typeof window.addToCart !== 'function') {
+  window.addToCart = addToCartFunction;
+} else {
+  console.warn('⚠️ window.addToCart уже существует, перезаписываем:', typeof window.addToCart);
+  window.addToCart = addToCartFunction;
+}
+
+// Отправляем событие о готовности функции
+if (typeof window.dispatchEvent === 'function') {
+  try {
+    window.dispatchEvent(new CustomEvent('addToCartReady', { detail: { function: window.addToCart } }));
+  } catch (e) {
+    console.warn('Не удалось отправить событие addToCartReady:', e);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', function() {
   // Импортируем функцию showNotification
   if (!window.showNotification) {
@@ -8,7 +347,6 @@ document.addEventListener('DOMContentLoaded', function() {
     document.head.appendChild(script);
     
     script.onload = function() {
-      console.log('Модуль уведомлений успешно загружен');
     };
     
     script.onerror = function() {
@@ -16,25 +354,40 @@ document.addEventListener('DOMContentLoaded', function() {
     };
   }
 
-  renderIslandCategories();
+  // renderIslandCategories(); // Заменено на left-panel
   updateFooterFromSettings();
+  updateSocialNetworks();
   
   // Инициализируем кнопку публикации
   initPublishButton();
   
+  // Инициализируем кнопку импорта
+  initImportButton();
+  
+  // Инициализируем кнопку синхронизации из Google Drive
+  initSyncButton();
+  
+  // Инициализируем систему каталога
+  initCatalogSystem();
+  
   // Слушаем сообщения от админ-панели для обновления в реальном времени
   window.addEventListener('message', function(event) {
     if (event.data.type === 'updateCategories') {
-      console.log('Получено обновление категорий от админ-панели');
       localStorage.setItem('categories', JSON.stringify(event.data.categories));
-      renderIslandCategories();
+      // renderIslandCategories(); // Заменено на left-panel
     } else if (event.data.type === 'updateSubcategories') {
-      console.log('Получено обновление подкатегорий от админ-панели');
       localStorage.setItem('subcategories', JSON.stringify(event.data.subcategories));
     } else if (event.data.type === 'updateSettings') {
-      console.log('Получено обновление настроек от админ-панели');
       localStorage.setItem('siteSettings', JSON.stringify(event.data.settings));
       updateFooterFromSettings();
+      updateSocialNetworks();
+    } else if (event.data.type === 'updateSocialNetworks') {
+      localStorage.setItem('socialNetworks', JSON.stringify(event.data.socialNetworks));
+      
+      // Обновляем социальные сети с небольшой задержкой
+      setTimeout(() => {
+        updateSocialNetworks();
+      }, 100);
     }
   });
   // Глобальная переменная для хранения данных пользователей
@@ -145,13 +498,13 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   // Основные элементы интерфейса
-  const island = document.querySelector('.island');
+  // const island = document.querySelector('.island'); // Заменено на left-panel
   const productCards = document.querySelectorAll('.product-card');
   const footer = document.querySelector('.footer');
   const accentButton = document.querySelector('.top-cloud__accent');
   const accentMenu = document.querySelector('.accent-menu');
   const accentMenuItems = document.querySelectorAll('.accent-menu__item');
-  const categoryButtons = document.querySelectorAll('.island__category');
+  // const categoryButtons = document.querySelectorAll('.island__category'); // Заменено на left-panel
   const cartIcon = document.querySelector('.cart-icon');
   const cartPanel = document.querySelector('.cart-panel');
   var cartCount = document.querySelector('.cart-count');
@@ -227,7 +580,7 @@ document.addEventListener('DOMContentLoaded', function() {
     updateSettingsMenu();
   }
 
-  setTimeout(() => island.classList.add('visible'), 300);
+  // setTimeout(() => island.classList.add('visible'), 300); // Заменено на left-panel
 
   // Ensure all products are visible on load by default
   productCards.forEach((card, index) => {
@@ -239,39 +592,38 @@ document.addEventListener('DOMContentLoaded', function() {
     }, index * 100);
   });
 
-  // Set the first category button as active by default
-  if (categoryButtons.length > 0) {
-    categoryButtons[0].classList.add('active');
-  }
+  // Set the first category button as active by default - ЗАМЕНЕНО НА LEFT-PANEL
+  // if (categoryButtons.length > 0) {
+  //   categoryButtons[0].classList.add('active');
+  // }
 
-  // Обработчик клика на категории
-  categoryButtons.forEach(button => {
-    button.addEventListener('click', function() {
-      const category = this.getAttribute('data-category');
-      console.log(`Выбрана категория: ${category}`);
-      
-      // Обновляем активную категорию
-      categoryButtons.forEach(btn => btn.classList.remove('active'));
-      this.classList.add('active');
-      
-      // Вызываем функцию загрузки товаров по категории из products-api.js
-      if (window.productsApi && typeof window.productsApi.loadAndRenderProducts === 'function') {
-        window.productsApi.loadAndRenderProducts(category);
-      }
-    });
-  });
-  
-  // Отмечаем, что обработчики категорий уже инициализированы
-  window.categoryHandlersInitialized = true;
-
-  setTimeout(() => {
-    categoryButtons.forEach((btn, index) => {
-      setTimeout(() => {
-        btn.classList.add('pulse');
-        setTimeout(() => btn.classList.remove('pulse'), 500);
-      }, index * 500);
-    });
-  }, 600);
+  // Обработчик клика на категории - ЗАМЕНЕНО НА LEFT-PANEL
+  // categoryButtons.forEach(button => {
+  //   button.addEventListener('click', function() {
+  //     const category = this.getAttribute('data-category');
+  //     
+  //     // Обновляем активную категорию
+  //     categoryButtons.forEach(btn => btn.classList.remove('active'));
+  //     this.classList.add('active');
+  //     
+  //     // Вызываем функцию загрузки товаров по категории из products-api.js
+  //     if (window.productsApi && typeof window.productsApi.loadAndRenderProducts === 'function') {
+  //       window.productsApi.loadAndRenderProducts(category);
+  //     }
+  //   });
+  // });
+  // 
+  // // Отмечаем, что обработчики категорий уже инициализированы
+  // window.categoryHandlersInitialized = true;
+  // 
+  // setTimeout(() => {
+  //   categoryButtons.forEach((btn, index) => {
+  //     setTimeout(() => {
+  //       btn.classList.add('pulse');
+  //       setTimeout(() => btn.classList.remove('pulse'), 500);
+  //     }, index * 500);
+  //   });
+  // }, 600);
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
@@ -284,22 +636,28 @@ document.addEventListener('DOMContentLoaded', function() {
   observer.observe(footer);
 
   // Обработчик клика для переключения меню
-  document.querySelector('.top-cloud__accent').addEventListener('click', function() {
-    const accentMenu = this.querySelector('.accent-menu');
-    const isHidden = accentMenu.hasAttribute('inert');
-    
-    if (isHidden) {
-      accentMenu.removeAttribute('inert');
-    } else {
-      accentMenu.setAttribute('inert', '');
-    }
-  });
+  if (accentButton) {
+    accentButton.addEventListener('click', function() {
+      const accentMenu = this.querySelector('.accent-menu');
+      if (accentMenu) {
+        const isHidden = accentMenu.hasAttribute('inert');
+        
+        if (isHidden) {
+          accentMenu.removeAttribute('inert');
+        } else {
+          accentMenu.setAttribute('inert', '');
+        }
+      }
+    });
+  }
 
   // Закрытие меню при клике вне его
   document.addEventListener('click', function(event) {
     if (!event.target.closest('.top-cloud__accent')) {
       const accentMenu = document.querySelector('.accent-menu');
-      accentMenu.setAttribute('inert', '');
+      if (accentMenu) {
+        accentMenu.setAttribute('inert', '');
+      }
     }
   });
 
@@ -308,7 +666,6 @@ document.addEventListener('DOMContentLoaded', function() {
     item.addEventListener('click', (e) => {
       e.stopPropagation();
       const action = item.getAttribute('data-action');
-      console.log('DESKTOP.JS: Клик по кнопке меню, действие:', action);
       
       // Воспроизводим звук переключения
       if (window.settingsModule && typeof window.settingsModule.playSound === 'function') {
@@ -735,6 +1092,32 @@ document.addEventListener('DOMContentLoaded', function() {
     
     const itemIndex = items.findIndex(item => item.id === itemId);
     if (itemIndex === -1) return;
+    
+    const item = items[itemIndex];
+    
+    // Проверяем наличие при увеличении количества (change > 0)
+    if (change > 0) {
+      if (typeof window.checkStockAvailability === 'function') {
+        const stockCheck = window.checkStockAvailability(itemId, change);
+        
+        if (!stockCheck.available && stockCheck.stock !== null) {
+          // Товар недоступен в нужном количестве
+          let message = '';
+          if (stockCheck.stock === 0) {
+            message = `Товар "${item.title}" отсутствует в наличии`;
+          } else {
+            message = `Доступно только ${stockCheck.stock} шт. товара "${item.title}". В корзине уже ${stockCheck.inCart} шт.`;
+          }
+          
+          if (typeof window.showNotification === 'function') {
+            window.showNotification(message, 'warning');
+          }
+          
+          // Не увеличиваем количество
+          return;
+        }
+      }
+    }
     
     items[itemIndex].quantity += change;
     
@@ -1164,7 +1547,6 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
     
-    console.log('Используется резервная функция showForm из desktop.js');
     
     /*
     if (loginForm) loginForm.style.display = formType === 'login' ? 'block' : 'none';
@@ -1397,7 +1779,6 @@ document.addEventListener('DOMContentLoaded', function() {
       const email = document.getElementById('forgotEmail').value;
       
       // Здесь будет логика восстановления пароля
-      console.log('Восстановление пароля:', { email });
       
       // Пример успешной отправки
       showNotification('Инструкции по восстановлению пароля отправлены на ваш email', 'success');
@@ -1504,7 +1885,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     // Резервная реализация, если функция из login-system.js недоступна
-    console.log('Используется резервная функция showLoginModal из desktop.js');
     
     /*
     // Проверяем, нет ли уже открытого модального окна
@@ -1512,14 +1892,12 @@ document.addEventListener('DOMContentLoaded', function() {
                               document.querySelector('.modal-checkout[aria-hidden="false"]');
     
     if (isModalAlreadyOpen) {
-      console.log('Another modal is already open, delaying login modal');
       setTimeout(() => showLoginModal(), 500);
       return;
     }
     
     const authModal = document.querySelector('.auth-modal');
     if (!authModal) {
-      console.log('Модальное окно авторизации не найдено');
       return;
     }
     
@@ -1588,7 +1966,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const diagonalLines = document.querySelector('.diagonal-lines');
     
     if (!background || !diagonalLines) {
-      console.log('Не найдены необходимые элементы для создания интерактивного фона');
       window._creatingInteractiveBackground = false;
       return;
     }
@@ -1849,20 +2226,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Удаляем существующее меню пользователя, если оно есть
   function deleteUserMenu() {
-    console.log('desktop.js: deleteUserMenu вызвана');
     
     // Находим меню пользователя
     const userMenu = document.getElementById('userMenu');
     
     // Проверяем, не является ли это меню из login-system.js, которое не нужно удалять
     if (userMenu && (userMenu.hasAttribute('data-login-system-menu') || userMenu.hasAttribute('data-protected'))) {
-        console.log('desktop.js: попытка удалить защищенное меню, пропускаем');
         return;
     }
     
     // Удаляем меню, если оно существует
     if (userMenu) {
-        console.log('desktop.js: удаляем стандартное меню пользователя');
         userMenu.parentNode.removeChild(userMenu);
     }
     
@@ -1880,7 +2254,6 @@ document.addEventListener('DOMContentLoaded', function() {
           if (node.nodeType === 1) { // Это элемент DOM
             // Если у элемента есть атрибут data-login-system-menu, пропускаем его полностью
             if (node.hasAttribute && node.hasAttribute('data-login-system-menu')) {
-              console.log('Обнаружено доверенное меню пользователя, пропускаем');
               continue;
             }
             
@@ -1888,14 +2261,12 @@ document.addEventListener('DOMContentLoaded', function() {
             if ((node.id === 'userMenu' || node.classList.contains('user-menu')) && 
                 !node.hasAttribute('data-login-system-menu') && 
                 !node.hasAttribute('data-protected')) {
-              console.log('Обнаружено автоматическое добавление меню пользователя, удаляем');
               node.remove();
             }
             
             // Проверяем внутренние элементы на наличие userMenu
             const innerMenus = node.querySelectorAll('#userMenu, .user-menu:not([data-login-system-menu]):not([data-protected])');
             if (innerMenus.length > 0) {
-              console.log('Обнаружены вложенные элементы меню пользователя, удаляем');
               innerMenus.forEach(menu => menu.remove());
             }
           }
@@ -1912,7 +2283,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Глобальная функция для временного отключения обсервера меню
   window.disableMenuObserver = function() {
-    console.log('Отключаем menuObserver');
     if (menuObserver) {
       menuObserver.disconnect();
       return menuObserver;
@@ -1922,7 +2292,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Глобальная функция для повторного включения обсервера меню
   window.enableMenuObserver = function(observer) {
-    console.log('Включаем menuObserver снова');
     if (observer) {
       observer.observe(document.body, {
         childList: true,
@@ -2364,12 +2733,10 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Создаем меню пользователя
   function createUserMenu() {
-    console.log('desktop.js: createUserMenu вызвана');
     
     // Если уже существует меню из login-system.js, не создаем новое
     const loginSystemMenu = document.getElementById('userProfileMenu');
     if (loginSystemMenu) {
-        console.log('desktop.js: найдено меню userProfileMenu из login-system.js, прерываем создание нового меню');
         return;
     }
     
@@ -2940,7 +3307,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
           };
         } catch (e) {
-          console.log('AudioContext не поддерживается, звуки отключены:', e);
         }
       }
     }
@@ -2955,7 +3321,6 @@ document.addEventListener('DOMContentLoaded', function() {
       try {
         document.body.removeChild(existingOverlay);
       } catch (e) {
-        console.log('Элемент уже был удален');
       }
     }
     
@@ -3081,7 +3446,6 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
           backgroundSound.stop();
         } catch (e) {
-          console.log('Ошибка при остановке аудио:', e);
         }
       }
       
@@ -3091,7 +3455,6 @@ document.addEventListener('DOMContentLoaded', function() {
             overlay.parentNode.removeChild(overlay);
           }
         } catch (e) {
-          console.log('Ошибка при удалении элемента:', e);
         }
       }, 1000);
     }
@@ -3103,7 +3466,6 @@ document.addEventListener('DOMContentLoaded', function() {
         appearSound && appearSound.play && appearSound.play();
         backgroundSound && backgroundSound.play && backgroundSound.play();
       } catch (e) {
-        console.log('Ошибка воспроизведения звука:', e);
       }
     });
     
@@ -3261,37 +3623,37 @@ document.addEventListener('DOMContentLoaded', function() {
     }, 30000);
   })();
 
-  // Функция для отслеживания футера и поднятия island
-  function handleIslandPosition() {
-    const island = document.querySelector('.island');
-    const footer = document.querySelector('.footer');
-    
-    if (!island || !footer) return;
-    
-    const viewportHeight = window.innerHeight;
-    const scrollY = window.scrollY;
-    const footerTop = footer.getBoundingClientRect().top + scrollY;
-    const islandHeight = island.offsetHeight;
-    const bufferSpace = 20; // Пространство между островом и футером
-    
-    const maxTop = footerTop - islandHeight - bufferSpace;
-    const defaultTop = Math.min(scrollY + viewportHeight / 2 - islandHeight / 2, maxTop);
-    
-    island.style.top = `${defaultTop}px`;
-    
-    if (scrollY + viewportHeight > footerTop - islandHeight - bufferSpace) {
-      island.classList.add('above-footer');
-    } else {
-      island.classList.remove('above-footer');
-    }
-  }
+  // Функция для отслеживания футера и поднятия island - ЗАМЕНЕНО НА LEFT-PANEL
+  // function handleIslandPosition() {
+  //   const island = document.querySelector('.island');
+  //   const footer = document.querySelector('.footer');
+  //   
+  //   if (!island || !footer) return;
+  //   
+  //   const viewportHeight = window.innerHeight;
+  //   const scrollY = window.scrollY;
+  //   const footerTop = footer.getBoundingClientRect().top + scrollY;
+  //   const islandHeight = island.offsetHeight;
+  //   const bufferSpace = 20; // Пространство между островом и футером
+  //   
+  //   const maxTop = footerTop - islandHeight - bufferSpace;
+  //   const defaultTop = Math.min(scrollY + viewportHeight / 2 - islandHeight / 2, maxTop);
+  //   
+  //   island.style.top = `${defaultTop}px`;
+  //   
+  //   if (scrollY + viewportHeight > footerTop - islandHeight - bufferSpace) {
+  //     island.classList.add('above-footer');
+  //   } else {
+  //     island.classList.remove('above-footer');
+  //   }
+  // }
 
   // Добавляем в существующую функцию инициализации
   document.addEventListener('DOMContentLoaded', function() {
 
     
-    handleIslandPosition(); // Добавляем вызов нашей новой функции
-    renderIslandCategories();
+    // handleIslandPosition(); // Заменено на left-panel
+    // renderIslandCategories(); // Заменено на left-panel
   });
 
   // Запрет вставки пароля в поле подтверждения
@@ -3335,8 +3697,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const userData = JSON.parse(localStorage.getItem('userData') || '{}');
     const orderHistory = JSON.parse(localStorage.getItem('orderHistory') || '[]');
     
-    console.log("ORDERS: userData", userData); // Отладка
-    console.log("ORDERS: Все заказы", orderHistory); // Отладка
     
     // Фильтруем заказы текущего пользователя
     // Проверяем два варианта: заказы из orderHistory и заказы из registeredUsers
@@ -3350,11 +3710,9 @@ document.addEventListener('DOMContentLoaded', function() {
       const currentUser = registeredUsers.find(user => user.email === userData.email);
       if (currentUser && currentUser.orders && currentUser.orders.length > 0) {
         userOrders = currentUser.orders;
-        console.log("ORDERS: Заказы найдены в профиле пользователя", userOrders);
       }
     }
     
-    console.log("ORDERS: Заказы текущего пользователя", userOrders); // Отладка
     
     // Проверяем, существует ли модальное окно
     let ordersModal = document.querySelector('.modal-orders');
@@ -4310,7 +4668,6 @@ document.addEventListener('DOMContentLoaded', function() {
     try {
       if (window.settingsModule && typeof window.settingsModule.getAvailablePaymentMethods === 'function') {
         paymentMethods = await window.settingsModule.getAvailablePaymentMethods();
-        console.log('Загружены методы оплаты:', paymentMethods);
       }
     } catch (error) {
       console.error('Ошибка при загрузке методов оплаты:', error);
@@ -4360,7 +4717,6 @@ document.addEventListener('DOMContentLoaded', function() {
     try {
       if (window.settingsModule && typeof window.settingsModule.getAvailableDeliveryMethods === 'function') {
         deliveryMethods = await window.settingsModule.getAvailableDeliveryMethods();
-        console.log('Загружены методы получения:', deliveryMethods);
       }
     } catch (error) {
       console.error('Ошибка при загрузке методов получения:', error);
@@ -4563,7 +4919,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const userData = JSON.parse(localStorage.getItem('userData') || '{}');
     
     if (!userData.email) {
-      console.log('TEST: Пользователь не авторизован');
       showNotification('Для создания тестового заказа необходимо войти в аккаунт', 'error');
       return;
     }
@@ -4602,8 +4957,6 @@ document.addEventListener('DOMContentLoaded', function() {
     orderHistory.push(testOrder);
     localStorage.setItem('orderHistory', JSON.stringify(orderHistory));
     
-    console.log('TEST: Создан тестовый заказ', testOrder);
-    console.log('TEST: Обновленная история заказов', orderHistory);
     
     showNotification('Тестовый заказ успешно создан!', 'success');
   }
@@ -4611,7 +4964,6 @@ document.addEventListener('DOMContentLoaded', function() {
   // Добавим комбинацию клавиш для создания тестового заказа (Ctrl+Alt+T)
   document.addEventListener('keydown', function(event) {
     if (event.ctrlKey && event.altKey && event.key === 't') {
-      console.log('TEST: Вызвана функция создания тестового заказа');
       createTestOrder();
     }
   });
@@ -4634,40 +4986,113 @@ document.addEventListener('DOMContentLoaded', function() {
   window.showNotification = showNotification;
 
   // Функция для открытия модального окна с товаром
-  function openProductModal(productId) {
-    // Получаем данные о товаре из модуля поиска
-    const product = window.productSearch ? 
-      window.productSearch.getProductData(productId) : null;
+  function openProductModal(productOrId) {
+    
+    // Определяем, передан ли объект товара или только ID
+    let product = null;
+    let productId = null;
+    
+    if (typeof productOrId === 'object' && productOrId !== null) {
+      // Передан объект товара
+      product = productOrId;
+      productId = product.id;
+    } else {
+      // Передан ID товара
+      productId = productOrId;
+      
+      // Получаем данные о товаре из localStorage
+      try {
+        const products = JSON.parse(localStorage.getItem('products') || '[]');
+        product = products.find(p => String(p.id) === String(productId));
+      } catch (error) {
+        console.error('Ошибка при загрузке товаров из localStorage:', error);
+      }
+      
+      // Если не нашли в localStorage, пробуем через модуль поиска
+      if (!product && window.productSearch) {
+        product = window.productSearch.getProductData(productId);
+      }
+    }
       
     if (!product) {
       console.error(`Продукт с ID ${productId} не найден!`);
+      if (typeof window.showNotification === 'function') {
+        window.showNotification('Товар не найден', 'error');
+      }
       return;
     }
 
     // Заполняем модальное окно данными
     const modal = document.querySelector('.product-modal');
+    if (!modal) {
+      console.error('Модальное окно .product-modal не найдено в DOM');
+      return;
+    }
+    
     const productImage = modal.querySelector('.product-modal__image img');
     const productTitle = modal.querySelector('.product-modal__title');
     const productPrice = modal.querySelector('.product-modal__price span');
     const productDescription = modal.querySelector('.product-modal__description');
     const productCategory = modal.querySelector('.product-modal__category');
     const productSku = modal.querySelector('.product-modal__sku');
+    
+    if (!productImage || !productTitle || !productPrice) {
+      console.error('Не найдены необходимые элементы в модальном окне');
+      return;
+    }
 
     // Находим исходное изображение для этого продукта в карточке
     const productCard = document.querySelector(`.product-card[data-id="${productId}"]`);
-    const sourceImage = productCard.querySelector('.product-card__image img');
-
-    // Создаем эффект "взлета" карточки
-    createCardFlyEffect(productCard);
+    let sourceImage = null;
+    if (productCard) {
+      // Пробуем разные варианты селекторов для изображения
+      // В products-api.js изображение находится внутри .product-card__image > img
+      sourceImage = productCard.querySelector('.product-card__image img') || 
+                    productCard.querySelector('img');
+      
+      // Создаем эффект "взлета" карточки только если карточка найдена
+      if (productCard && typeof createCardFlyEffect === 'function') {
+        createCardFlyEffect(productCard);
+      }
+    }
 
     // Устанавливаем данные
-    productImage.src = sourceImage.src;
-    productImage.alt = sourceImage.alt;
-    productTitle.textContent = product.title;
-    productPrice.textContent = product.price;
-    productDescription.textContent = product.description || '';
-    productCategory.textContent = getCategoryName(product.category);
+    if (sourceImage) {
+      productImage.src = sourceImage.src;
+      productImage.alt = sourceImage.alt;
+    } else {
+      // Если карточка не найдена, используем данные из product
+      const imageUrl = product.image_url || product.image || '';
+      productImage.src = imageUrl || 'https://via.placeholder.com/400?text=No+Image';
+      productImage.alt = product.title || product.name || 'Товар';
+    }
+    
+    productTitle.textContent = product.title || product.name || 'Товар';
+    const priceValue = Number(product.price || 0);
+    productPrice.textContent = priceValue.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB' });
+    productDescription.textContent = product.description || 'Описание отсутствует';
+    productCategory.textContent = getCategoryName(product.category || product.category_code || '');
     productSku.textContent = product.sku || '';
+    
+    // Обновляем информацию о наличии товара
+    const productAvailability = modal.querySelector('.product-modal__availability');
+    const stock = getProductStock(productId);
+    
+    if (productAvailability) {
+      if (stock === null) {
+        // Неограниченное количество
+        productAvailability.innerHTML = '<span class="stock-indicator stock-available">В наличии</span>';
+      } else if (stock === 0) {
+        // Нет в наличии
+        productAvailability.innerHTML = '<span class="stock-indicator stock-out">Нет в наличии</span>';
+      } else if (stock < 5) {
+        // Мало товара
+        productAvailability.innerHTML = `<span class="stock-indicator stock-low">Осталось ${stock} шт.</span>`;
+      } else {
+        // Достаточно товара
+        productAvailability.innerHTML = `<span class="stock-indicator stock-available">В наличии: ${stock} шт.</span>`;
+      }
+    }
 
     // Создаем и заполняем спецификации
     if (product.specs) {
@@ -4695,22 +5120,63 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Устанавливаем обработчик для кнопки "В корзину"
     const addToCartBtn = modal.querySelector('.product-modal__btn-cart');
-    addToCartBtn.onclick = () => {
-      addToCart(productId, product.title, product.price, productImage.src);
-      showNotification(`Товар "${product.title}" добавлен в корзину`, 'success');
+    if (addToCartBtn) {
+      // Делаем кнопку неактивной если товара нет в наличии
+      if (stock === 0) {
+        addToCartBtn.disabled = true;
+        addToCartBtn.textContent = 'Нет в наличии';
+        addToCartBtn.classList.add('btn-disabled');
+      } else {
+        addToCartBtn.disabled = false;
+        addToCartBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> В корзину';
+        addToCartBtn.classList.remove('btn-disabled');
+      }
       
-      // Добавляем эффект нажатия кнопки
-      addCartButtonEffect(addToCartBtn);
-    };
+      addToCartBtn.onclick = () => {
+        const title = product.title || product.name || 'Товар';
+        const price = Number(product.price || 0);
+        const image = product.image_url || product.image || productImage.src;
+        const added = addToCart(productId, title, price, image);
+        
+        if (added) {
+          // Обновляем информацию о наличии в модальном окне после добавления
+          const updatedStock = getProductStock(productId);
+          if (productAvailability) {
+            if (updatedStock === null) {
+              productAvailability.innerHTML = '<span class="stock-indicator stock-available">В наличии</span>';
+            } else if (updatedStock === 0) {
+              productAvailability.innerHTML = '<span class="stock-indicator stock-out">Нет в наличии</span>';
+              addToCartBtn.disabled = true;
+              addToCartBtn.textContent = 'Нет в наличии';
+              addToCartBtn.classList.add('btn-disabled');
+            } else if (updatedStock < 5) {
+              productAvailability.innerHTML = `<span class="stock-indicator stock-low">Осталось ${updatedStock} шт.</span>`;
+            } else {
+              productAvailability.innerHTML = `<span class="stock-indicator stock-available">В наличии: ${updatedStock} шт.</span>`;
+            }
+          }
+          
+          // Добавляем эффект нажатия кнопки
+          if (typeof addCartButtonEffect === 'function') {
+            addCartButtonEffect(addToCartBtn);
+          }
+        }
+      };
+    }
 
     // Отображаем модальное окно
+    
+    // Добавляем класс active для показа модального окна
     modal.classList.add('active');
-    document.body.style.overflow = 'hidden'; // Блокируем прокрутку страницы
-
+    
+    // Блокируем прокрутку страницы
+    document.body.style.overflow = 'hidden';
+    
     // Воспроизводим звук, если он не отключен
     if (window.settingsModule && typeof window.settingsModule.playSound === 'function') {
       window.settingsModule.playSound('open');
     }
+    
   }
 
   // Делаем функцию openProductModal доступной глобально
@@ -4869,26 +5335,117 @@ document.addEventListener('DOMContentLoaded', function() {
     return categories[categoryId] || categoryId;
   }
 
-  // Добавляем обработчики событий для открытия и закрытия модального окна
-  document.querySelectorAll('.product-card').forEach(card => {
-    card.addEventListener('click', (e) => {
-      // Проверяем, что клик не был на кнопке "В корзину"
-      if (!e.target.closest('.product-card__button')) {
-        const productId = card.getAttribute('data-id');
-        openProductModal(productId);
+  // Добавляем обработчики событий для открытия модального окна после загрузки DOM
+  // Используем делегирование событий для динамически созданных карточек
+  // Флаг для предотвращения множественной регистрации обработчика
+  let productCardClickHandlerInitialized = false;
+  
+  function initProductCardClickHandler() {
+    // Предотвращаем множественную регистрацию
+    if (productCardClickHandlerInitialized) {
+      return;
+    }
+    
+    
+    document.addEventListener('click', function(e) {
+      // ПЕРВАЯ ПРОВЕРКА: если клик был на кнопке "Добавить в корзину" в отфильтрованных товарах - ИГНОРИРУЕМ
+      const clickedButton = e.target.closest('[data-action="add-to-cart"]');
+      if (clickedButton) {
+        const filteredContainer = document.getElementById('filteredProductsGrid');
+        if (filteredContainer && filteredContainer.contains(clickedButton)) {
+          // Это кнопка в отфильтрованных товарах - полностью игнорируем
+          return;
+        }
+      }
+      
+      // Проверяем, что клик был на карточке товара или внутри неё
+      const card = e.target.closest('.product-card');
+      if (!card) return;
+      
+      // ПРОВЕРЯЕМ: если карточка находится в контейнере отфильтрованных товаров,
+      // то НЕ обрабатываем клики на карточку (только кнопки обрабатываются глобальным обработчиком)
+      const filteredContainer = document.getElementById('filteredProductsGrid');
+      if (filteredContainer && filteredContainer.contains(card)) {
+        // Для отфильтрованных товаров клики на карточку не обрабатываем
+        return;
+      }
+      
+      // Проверяем, что клик не был на кнопке "В корзину" или "Добавить в корзину"
+      const button = e.target.closest('.product-card__button') || 
+                            e.target.closest('[data-action="add-to-cart"]') ||
+                            e.target.closest('.product-card__actions') ||
+                            e.target.closest('.btn');
+      
+      if (button) {
+        // Не открываем модальное окно, если клик был на кнопке
+        return;
+      }
+      
+      // Получаем ID товара
+      const productId = card.getAttribute('data-id');
+      if (!productId) {
+        console.warn('Карточка товара не имеет data-id');
+        return;
+      }
+      
+      
+      // Предотвращаем всплытие события, чтобы другие обработчики не сработали
+      e.stopPropagation();
+      
+      // Открываем модальное окно - используем window.openProductModal для надежности
+      if (typeof window.openProductModal === 'function') {
+        window.openProductModal(productId);
+      } else {
+        console.error('Функция window.openProductModal не определена');
+      }
+    }, true); // Используем capture phase
+    
+    productCardClickHandlerInitialized = true;
+  }
+  
+  // Инициализируем обработчик после загрузки DOM и определения функции openProductModal
+  function initProductCardClickHandlerDelayed() {
+    // Проверяем, что функция openProductModal доступна
+    if (typeof window.openProductModal !== 'function') {
+      console.warn('openProductModal еще не определена, повторяем попытку через 100ms');
+      setTimeout(initProductCardClickHandlerDelayed, 100);
+      return;
+    }
+    
+    initProductCardClickHandler();
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      // Ждем немного, чтобы все скрипты загрузились
+      setTimeout(initProductCardClickHandlerDelayed, 100);
+    });
+  } else {
+    // DOM уже загружен
+    setTimeout(initProductCardClickHandlerDelayed, 100);
+  }
+
+  // Обработчики для закрытия модального окна (с проверкой существования элементов)
+  const modalCloseBtn = document.querySelector('.product-modal__close');
+  const modalBtnClose = document.querySelector('.product-modal__btn-close');
+  const productModal = document.querySelector('.product-modal');
+  
+  if (modalCloseBtn) {
+    modalCloseBtn.addEventListener('click', closeProductModal);
+  }
+  
+  if (modalBtnClose) {
+    modalBtnClose.addEventListener('click', closeProductModal);
+  }
+  
+  if (productModal) {
+    productModal.addEventListener('click', (e) => {
+      // Закрываем модальное окно при клике на затемненный фон (вне контейнера)
+      if (e.target === productModal) {
+        closeProductModal();
       }
     });
-  });
-
-  // Обработчики для закрытия модального окна
-  document.querySelector('.product-modal__close').addEventListener('click', closeProductModal);
-  document.querySelector('.product-modal__btn-close').addEventListener('click', closeProductModal);
-  document.querySelector('.product-modal').addEventListener('click', (e) => {
-    // Закрываем модальное окно при клике на затемненный фон (вне контейнера)
-    if (e.target === document.querySelector('.product-modal')) {
-      closeProductModal();
-    }
-  });
+  }
 
   // Закрытие модального окна по клавише Escape
   document.addEventListener('keydown', (e) => {
@@ -4925,64 +5482,8 @@ document.addEventListener('DOMContentLoaded', function() {
   // Запускаем эффект пульсации карточек через некоторое время после загрузки страницы
   setTimeout(addProductCardsPulseEffect, 3000);
 
-  // Функция для добавления товара в корзину
-  function addToCart(productId, title, price, image) {
-    // Проверяем, что productId существует и является числом
-    if (!productId || isNaN(parseInt(productId))) {
-      console.error('Ошибка: Невозможно добавить товар в корзину без корректного ID');
-      showNotification('Ошибка при добавлении товара в корзину', 'error');
-      return;
-    }
-    
-    // Создаем объект товара с корректным ID
-    const item = {
-      id: parseInt(productId),
-      title: title,
-      price: parseInt(price.toString().replace(/[^\d]/g, '')),
-      image: image,
-      quantity: 1
-    };
-    
-    // Проверяем, есть ли товар уже в корзине
-    const existingItemIndex = cartItems.findIndex(cartItem => cartItem.id === item.id);
-    
-    if (existingItemIndex !== -1) {
-      cartItems[existingItemIndex].quantity += 1;
-    } else {
-      cartItems.push(item);
-    }
-    
-    // Сохраняем в localStorage
-    localStorage.setItem('cartItems', JSON.stringify(cartItems));
-    updateCartCount();
-    
-    // Добавляем анимацию к иконке корзины
-    if (cartIcon) {
-      cartIcon.classList.add('item-added');
-      setTimeout(() => cartIcon.classList.remove('item-added'), 500);
-    }
-    
-    // Добавляем анимацию к счетчику корзины
-    if (cartCount) {
-      cartCount.classList.add('updating');
-      setTimeout(() => cartCount.classList.remove('updating'), 500);
-    }
-    
-    // Добавляем эффект летящего товара
-    const productImage = document.querySelector(`.product-modal__image img`) || 
-                        document.querySelector(`[data-id="${productId}"] img`);
-    if (productImage && cartIcon) {
-      createFlyingElement(productImage, cartIcon);
-    }
-    
-    // Воспроизводим звук добавления в корзину
-    if (window.settingsModule && typeof window.settingsModule.playSound === 'function') {
-      window.settingsModule.playSound('add-to-cart');
-    }
-  }
-  
-  // Делаем функцию addToCart доступной глобально
-  window.addToCart = addToCart;
+  // Функция addToCart уже определена глобально в начале файла
+  // Здесь можно добавить дополнительную инициализацию, если нужно
   
   // Проверяем, нужно ли открыть модальное окно с заказами после перезагрузки
   if (localStorage.getItem('openOrdersAfterReload') === 'true') {
@@ -4998,7 +5499,6 @@ document.addEventListener('DOMContentLoaded', function() {
   // Функция для загрузки товаров с сервера
   async function loadProducts() {
     try {
-      console.log('Вызвана функция loadProducts в desktop.js');
       
       // Проверяем, доступен ли API товаров
       if (!window.productsApi || typeof window.productsApi.getProducts !== 'function') {
@@ -5011,34 +5511,27 @@ document.addEventListener('DOMContentLoaded', function() {
       const products = await window.productsApi.getProducts();
       
       if (products && products.length > 0) {
-        console.log(`Получено ${products.length} товаров из API`);
         
         // Проверяем наличие модуля поиска
-        console.log('Проверка доступности модуля поиска:', !!window.productSearch);
         
         // Обновляем данные о товарах в модуле поиска
         if (window.productSearch && typeof window.productSearch.updateProductsData === 'function') {
-          console.log('Вызываем window.productSearch.updateProductsData с', products.length, 'товарами');
           window.productSearch.updateProductsData(products);
           
           // Проверяем, инициализирован ли поиск
           const searchInput = document.querySelector('.search-bar__input');
           if (searchInput && !searchInput._productCardSelector) {
             // Если поиск еще не инициализирован, инициализируем его
-            console.log('Поиск не был инициализирован, инициализируем его сейчас');
             initSearch();
           }
         } else {
           console.error('Модуль поиска товаров не доступен');
-          console.log('window.productSearch:', window.productSearch);
           
           // Пробуем переинициализировать модуль поиска
           if (typeof initProductSearch === 'function') {
-            console.log('Найдена глобальная функция initProductSearch, пробуем использовать её');
             window.productSearch = {
               initProductSearch,
               updateProductsData: function(prods) {
-                console.log('Используем временную функцию updateProductsData');
                 // Реализация updateProductsData, если она недоступна
                 if (typeof updateProductsData === 'function') {
                   updateProductsData(prods);
@@ -5106,108 +5599,104 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
-  async function renderIslandCategories() {
-    const container = document.getElementById('islandCategories');
-    if (!container) return;
-    
-    // Получаем категории из localStorage (админ-панель) или с сервера
-    let cats = [];
-    
-    // Сначала пробуем загрузить из localStorage
-    try {
-      const localCategories = localStorage.getItem('categories');
-      if (localCategories) {
-        cats = JSON.parse(localCategories);
-        console.log('Категории загружены из localStorage:', cats.length);
-      }
-    } catch (e) {
-      console.log('Ошибка загрузки категорий из localStorage:', e);
-    }
-    
-    // Если нет категорий в localStorage, загружаем с сервера
-    if (!cats.length) {
-      try {
-        const res = await fetch('/api/categories');
-        const data = await res.json();
-        if (data.success) cats = data.categories;
-        console.log('Категории загружены с сервера:', cats.length);
-      } catch (e) { 
-        console.log('Ошибка загрузки категорий с сервера:', e);
-        cats = [];
-      }
-    }
-    
-    // Если нет категорий — ничего не показываем
-    if (!cats.length) {
-      container.innerHTML = '<span style="color:#fff;opacity:0.7;">Добавьте категории в админ-панели</span>';
-      console.log('Категории отсутствуют');
-      return;
-    }
-    container.innerHTML = cats.map(cat => {
-      const icon = cat.icon ? `<i class="${cat.icon}"></i>` : '';
-      return `<button class="island__category" data-category="${cat.code}">${icon} ${cat.name}</button>`;
-    }).join('');
-    // Навешиваем обработчики для категорий и подкатегорий
-    const categoryButtons = container.querySelectorAll('.island__category');
-    categoryButtons.forEach(button => {
-      // Обработчик клика
-      button.addEventListener('click', function() {
-        // Добавляем класс для анимации клика
-        this.classList.add('clicked');
-        setTimeout(() => { this.classList.remove('clicked'); }, 400);
-        // Обновляем активную категорию
-        categoryButtons.forEach(btn => btn.classList.remove('active'));
-        button.classList.add('active');
-        
-        // Показываем подкатегории только по клику
-        showSubcategoriesBar(button.dataset.category);
-        
-        // Загружаем товары выбранной категории (если есть функция)
-        if (typeof loadAndRenderProducts === 'function') {
-          loadAndRenderProducts(button.dataset.category);
-        } else if (window.productsApi && typeof window.productsApi.loadAndRenderProducts === 'function') {
-          window.productsApi.loadAndRenderProducts(button.dataset.category);
-        }
-      });
-    });
-    
-    // Добавляем кнопку закрытия для ленты подкатегорий
-    const subcategoriesBar = document.getElementById('subcategoriesBar');
-    if (subcategoriesBar) {
-      // Добавляем кнопку закрытия в ленту подкатегорий
-      const closeButton = document.createElement('button');
-      closeButton.classList.add('subcategory-close-btn');
-      closeButton.innerHTML = '&times;';
-      closeButton.style.position = 'absolute';
-      closeButton.style.right = '10px';
-      closeButton.style.top = '50%';
-      closeButton.style.transform = 'translateY(-50%)';
-      closeButton.style.background = 'none';
-      closeButton.style.border = 'none';
-      closeButton.style.color = '#fff';
-      closeButton.style.fontSize = '20px';
-      closeButton.style.cursor = 'pointer';
-      closeButton.style.padding = '5px';
-      closeButton.style.opacity = '0.7';
-      closeButton.style.transition = 'opacity 0.2s';
-      
-      closeButton.addEventListener('mouseenter', function() {
-        this.style.opacity = '1';
-      });
-      
-      closeButton.addEventListener('mouseleave', function() {
-        this.style.opacity = '0.7';
-      });
-      
-      closeButton.addEventListener('click', function() {
-        hideSubcategoriesBar();
-      });
-      
-      subcategoriesBar.appendChild(closeButton);
-    }
-    
-    // При загрузке страницы НЕ показываем подкатегории, они появятся только по клику
-  }
+  // async function renderIslandCategories() { // Заменено на left-panel
+  //   const container = document.getElementById('islandCategories');
+  //   if (!container) return;
+  //   
+  //   // Получаем категории из localStorage (админ-панель) или с сервера
+  //   let cats = [];
+  //   
+  //   // Сначала пробуем загрузить из localStorage
+  //   try {
+  //     const localCategories = localStorage.getItem('categories');
+  //     if (localCategories) {
+  //       cats = JSON.parse(localCategories);
+  //     }
+  //   } catch (e) {
+  //     }
+  //   
+  //   // Если нет категорий в localStorage, загружаем с сервера
+  //   if (!cats.length) {
+  //     try {
+  //       const res = await fetch('/api/categories');
+  //       const data = await res.json();
+  //       if (data.success) cats = data.categories;
+  //     } catch (e) { 
+  //       cats = [];
+  //     }
+  //   }
+  //   
+  //   // Если нет категорий — ничего не показываем
+  //   if (!cats.length) {
+  //     container.innerHTML = '<span style="color:#fff;opacity:0.7;">Добавьте категории в админ-панели</span>';
+  //       return;
+  //     }
+  //   container.innerHTML = cats.map(cat => {
+  //     const icon = cat.icon ? `<i class="${cat.icon}"></i>` : '';
+  //     return `<button class="island__category" data-category="${cat.code}">${icon} ${cat.name}</button>`;
+  //     }).join('');
+  //   // Навешиваем обработчики для категорий и подкатегорий
+  //   const categoryButtons = container.querySelectorAll('.island__category');
+  //   categoryButtons.forEach(button => {
+  //     // Обработчик клика
+  //     button.addEventListener('click', function() {
+  //       // Добавляем класс для анимации клика
+  //       this.classList.add('clicked');
+  //       setTimeout(() => { this.classList.remove('clicked'); }, 400);
+  //       // Обновляем активную категорию
+  //       categoryButtons.forEach(btn => btn.classList.remove('active'));
+  //       button.classList.add('active');
+  //       
+  //       // Показываем подкатегории только по клику
+  //       showSubcategoriesBar(button.dataset.category);
+  //       
+  //       // Загружаем товары выбранной категории (если есть функция)
+  //       if (typeof loadAndRenderProducts === 'function') {
+  //         loadAndRenderProducts(button.dataset.category);
+  //       } else if (window.productsApi && typeof window.productsApi.loadAndRenderProducts === 'function') {
+  //         window.productsApi.loadAndRenderProducts(button.dataset.category);
+  //       }
+  //     });
+  //   });
+  //   
+  //   // Добавляем кнопку закрытия для ленты подкатегорий
+  //   const subcategoriesBar = document.getElementById('subcategoriesBar');
+  //   if (subcategoriesBar) {
+  //     // Добавляем кнопку закрытия в ленту подкатегорий
+  //     const closeButton = document.createElement('button');
+  //     closeButton.classList.add('subcategory-close-btn');
+  //     closeButton.innerHTML = '&times;';
+  //     closeButton.style.position = 'absolute';
+  //     closeButton.style.right = '10px';
+  //     closeButton.style.top = '50%';
+  //       closeButton.style.top = '50%';
+  //       closeButton.style.transform = 'translateY(-50%)';
+  //       closeButton.style.background = 'none';
+  //       closeButton.style.border = 'none';
+  //       closeButton.style.color = '#fff';
+  //       closeButton.style.fontSize = '20px';
+  //       closeButton.style.cursor = 'pointer';
+  //       closeButton.style.padding = '5px';
+  //       closeButton.style.opacity = '0.7';
+  //       closeButton.style.transition = 'opacity 0.2s';
+  //       
+  //       closeButton.addEventListener('mouseenter', function() {
+  //         this.style.opacity = '1';
+  //       });
+  //       
+  //       closeButton.addEventListener('mouseleave', function() {
+  //         this.style.opacity = '0.7';
+  //       });
+  //       
+  //       closeButton.addEventListener('click', function() {
+  //         hideSubcategoriesBar();
+  //       });
+  //       
+  //       subcategoriesBar.appendChild(closeButton);
+  //     }
+  //     
+  //     // При загрузке страницы НЕ показываем подкатегории, они появятся только по клику
+  //   }
 
   // Тестовые подкатегории удалены - используются только данные из админ-панели
 
@@ -5240,10 +5729,8 @@ document.addEventListener('DOMContentLoaded', function() {
       if (localSubcategories) {
         const allSubcategories = JSON.parse(localSubcategories);
         subcats = allSubcategories.filter(subcat => subcat.parent === categoryCode);
-        console.log(`Подкатегории для ${categoryCode} загружены из localStorage:`, subcats.length);
       }
     } catch (e) {
-      console.log('Ошибка загрузки подкатегорий из localStorage:', e);
     }
     
     // Если есть подкатегории в localStorage, отображаем их
@@ -5426,9 +5913,7 @@ function updateCartAndSync(userEmail) {
 
 // --- Регистрация ---
 async function registerUser(name, email, password) {
-  console.log('>>> [DESKTOP REGISTER] Начинаем регистрацию:', { name, email, passwordLength: password.length });
   const url = `/api/register`;
-  console.log('>>> [DESKTOP REGISTER] URL:', url);
   
   try {
     const res = await fetch(url, {
@@ -5436,11 +5921,8 @@ async function registerUser(name, email, password) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, password })
     });
-    console.log('>>> [DESKTOP REGISTER] Response status:', res.status);
-    console.log('>>> [DESKTOP REGISTER] Response headers:', Object.fromEntries([...res.headers.entries()]));
     
     const data = await res.json();
-    console.log('>>> [DESKTOP REGISTER] Response data:', data);
     return data;
   } catch (error) {
     console.error('>>> [DESKTOP REGISTER] Ошибка запроса:', error);
@@ -5449,9 +5931,7 @@ async function registerUser(name, email, password) {
 }
 // --- Логин ---
 async function loginUser(email, password) {
-  console.log('>>> [DESKTOP LOGIN] Начинаем вход:', { email, passwordLength: password.length });
   const url = `/api/login`;
-  console.log('>>> [DESKTOP LOGIN] URL:', url);
   
   try {
     const res = await fetch(url, {
@@ -5459,11 +5939,8 @@ async function loginUser(email, password) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })
     });
-    console.log('>>> [DESKTOP LOGIN] Response status:', res.status);
-    console.log('>>> [DESKTOP LOGIN] Response headers:', Object.fromEntries([...res.headers.entries()]));
     
     const data = await res.json();
-    console.log('>>> [DESKTOP LOGIN] Response data:', data);
     return data;
   } catch (error) {
     console.error('>>> [DESKTOP LOGIN] Ошибка запроса:', error);
@@ -5489,11 +5966,9 @@ function updateFooterFromSettings() {
     const settings = JSON.parse(localStorage.getItem('siteSettings') || '{}');
     
     if (Object.keys(settings).length === 0) {
-      console.log('Настройки сайта не найдены в localStorage');
       return;
     }
     
-    console.log('Обновление футера из настроек:', settings);
     
     // Обновляем название компании
     if (settings.footerCompany) {
@@ -5548,9 +6023,69 @@ function updateFooterFromSettings() {
       }
     }
     
-    console.log('Футер успешно обновлен из настроек админ-панели');
   } catch (error) {
     console.error('Ошибка при обновлении футера:', error);
+  }
+}
+
+// Функция для обновления социальных сетей из настроек
+function updateSocialNetworks() {
+  try {
+    
+    const socialNetworks = JSON.parse(localStorage.getItem('socialNetworks') || '{}');
+    
+    if (Object.keys(socialNetworks).length === 0) {
+      return;
+    }
+    
+    
+    // Обновляем каждую социальную сеть
+    const socialMap = [
+      ['social_instagram', '.footer__social-instagram'],
+      ['social_facebook', '.footer__social-facebook'],
+      ['social_twitter', '.footer__social-twitter'],
+      ['social_youtube', '.footer__social-youtube'],
+      ['social_telegram', '.footer__social-telegram'],
+      ['social_whatsapp', '.footer__social-whatsapp']
+    ];
+    
+    socialMap.forEach(([key, selector]) => {
+      const url = socialNetworks[key];
+      const elements = document.querySelectorAll(selector);
+      
+      elements.forEach(element => {
+        if (url && url.trim() !== '') {
+          // Показываем и настраиваем ссылку
+          element.style.display = 'inline-flex';
+          element.href = url;
+          element.target = '_blank';
+          element.rel = 'noopener noreferrer';
+        } else {
+          // Скрываем элемент
+          element.style.display = 'none';
+        }
+      });
+    });
+    
+    // Проверяем, есть ли активные социальные сети
+    const hasActiveNetworks = Object.values(socialNetworks).some(url => url && url.trim() !== '');
+    
+    // Показываем/скрываем весь блок социальных сетей
+    const socialSection = document.querySelector('.footer__section:has(.footer__social-icons)');
+    const followText = document.querySelector('.footer__follow-text');
+    
+    if (socialSection) {
+      if (hasActiveNetworks) {
+        socialSection.style.display = 'block';
+        if (followText) followText.style.display = 'block';
+      } else {
+        socialSection.style.display = 'none';
+        if (followText) followText.style.display = 'none';
+      }
+    }
+    
+  } catch (error) {
+    console.error('❌ Ошибка при обновлении социальных сетей:', error);
   }
 }
 
@@ -5559,7 +6094,30 @@ function initPublishButton() {
   const publishButton = document.getElementById('publishButton');
   if (publishButton) {
     publishButton.addEventListener('click', handlePublishClick);
-    console.log('Кнопка публикации инициализирована');
+  }
+}
+
+// Функция для инициализации кнопки синхронизации (если есть)
+function initSyncButton() {
+  const syncButton = document.getElementById('syncButton');
+  if (syncButton) {
+    syncButton.addEventListener('click', manualSyncFromJsonBin);
+  }
+}
+
+// Функция для инициализации кнопки импорта
+function initImportButton() {
+  const importButton = document.getElementById('importButton');
+  const importFileInput = document.getElementById('importFileInput');
+  
+  if (importButton && importFileInput) {
+    // При клике на кнопку открываем диалог выбора файла
+    importButton.addEventListener('click', () => {
+      importFileInput.click();
+    });
+    
+    // Обрабатываем выбор файла
+    importFileInput.addEventListener('change', handleImportFile);
   }
 }
 
@@ -5581,11 +6139,11 @@ async function handlePublishClick() {
     // Создаем JSON файл и скачиваем его
     await downloadJSON(exportData);
     
-    // Показываем красивое уведомление об успехе
-    showPublishSuccessNotification();
+    // Показываем красивое уведомление об успехе с деталями
+    showPublishSuccessNotification(exportData.statistics);
     
-    // Попытка отправить через Telegram (если настроен)
-    await attemptTelegramSend(exportData);
+    // Публикация в облако (JSONBin.io)
+    await uploadToJsonBin(exportData);
     
   } catch (error) {
     console.error('Ошибка при публикации:', error);
@@ -5605,6 +6163,21 @@ async function collectAllData() {
   const timestamp = new Date().toISOString();
   const siteName = document.title || 'Chern2';
   
+  // Получаем все данные из localStorage
+  const products = JSON.parse(localStorage.getItem('products') || '[]');
+  const categories = JSON.parse(localStorage.getItem('categories') || '[]');
+  const subcategories = JSON.parse(localStorage.getItem('subcategories') || '[]');
+  const siteSettings = JSON.parse(localStorage.getItem('siteSettings') || '{}');
+  const socialNetworks = JSON.parse(localStorage.getItem('socialNetworks') || '{}');
+  const documentsSettings = JSON.parse(localStorage.getItem('documentsSettings') || '{}');
+  const privacyPolicySections = JSON.parse(localStorage.getItem('privacyPolicySections') || '[]');
+  const deliveryPaymentSections = JSON.parse(localStorage.getItem('deliveryPaymentSections') || '[]');
+  const aboutCompanySections = JSON.parse(localStorage.getItem('aboutCompanySections') || '[]');
+  const infoPanelData = JSON.parse(localStorage.getItem('infoPanelData') || '{}');
+  const advantagesSections = JSON.parse(localStorage.getItem('advantagesSections') || '[]');
+  const aboutPageSettings = JSON.parse(localStorage.getItem('aboutPageSettings') || '{}');
+  const telegramSettings = JSON.parse(localStorage.getItem('telegramSettings') || '{}');
+  
   // Собираем все данные
   const data = {
     exportInfo: {
@@ -5613,19 +6186,32 @@ async function collectAllData() {
       version: '1.0.0',
       description: 'Экспорт всех данных администрирования сайта'
     },
-    products: JSON.parse(localStorage.getItem('products') || '[]'),
-    categories: JSON.parse(localStorage.getItem('categories') || '[]'),
-    subcategories: JSON.parse(localStorage.getItem('subcategories') || '[]'),
-    siteSettings: JSON.parse(localStorage.getItem('siteSettings') || '{}'),
+    products: products,
+    categories: categories,
+    subcategories: subcategories,
+    siteSettings: siteSettings,
+    socialNetworks: socialNetworks,
+    documentsSettings: documentsSettings,
+    privacyPolicySections: privacyPolicySections,
+    deliveryPaymentSections: deliveryPaymentSections,
+    aboutCompanySections: aboutCompanySections,
+    infoPanelData: infoPanelData,
+    advantagesSections: advantagesSections,
+    aboutPageSettings: aboutPageSettings,
+    telegramSettings: telegramSettings,
     statistics: {
-      totalProducts: JSON.parse(localStorage.getItem('products') || '[]').length,
-      totalCategories: JSON.parse(localStorage.getItem('categories') || '[]').length,
-      totalSubcategories: JSON.parse(localStorage.getItem('subcategories') || '[]').length,
+      totalProducts: products.length,
+      totalCategories: categories.length,
+      totalSubcategories: subcategories.length,
+      activeSocialNetworks: Object.values(socialNetworks).filter(url => url && url.trim() !== '').length,
+      documentsSettingsFields: Object.keys(documentsSettings).length,
+      privacyPolicySections: privacyPolicySections.length,
+      deliveryPaymentSections: deliveryPaymentSections.length,
+      aboutCompanySections: aboutCompanySections.length,
       lastUpdate: timestamp
     }
   };
   
-  console.log('Собраны данные для экспорта:', data);
   return data;
 }
 
@@ -5655,14 +6241,32 @@ async function downloadJSON(data) {
   // Освобождаем память
   URL.revokeObjectURL(url);
   
-  console.log(`JSON файл ${filename} скачан успешно`);
 }
 
 // Функция показа красивого уведомления об успехе
-function showPublishSuccessNotification() {
+function showPublishSuccessNotification(statistics = {}) {
   // Создаем специальное уведомление с анимацией
   const notification = document.createElement('div');
   notification.className = 'publish-success-notification';
+  
+  // Формируем детали экспорта
+  const details = [];
+  details.push(`✅ Товары: ${statistics.totalProducts || 0}`);
+  details.push(`✅ Категории: ${statistics.totalCategories || 0}`);
+  details.push(`✅ Подкатегории: ${statistics.totalSubcategories || 0}`);
+  details.push(`✅ Соцсети: ${statistics.activeSocialNetworks || 0}`);
+  if (statistics.documentsSettingsFields) {
+    details.push(`✅ Настройки документов: ${statistics.documentsSettingsFields} полей`);
+  }
+  if (statistics.privacyPolicySections) {
+    details.push(`✅ Разделы политики конфиденциальности: ${statistics.privacyPolicySections}`);
+  }
+  if (statistics.deliveryPaymentSections) {
+    details.push(`✅ Разделы доставки и оплаты: ${statistics.deliveryPaymentSections}`);
+  }
+  if (statistics.aboutCompanySections) {
+    details.push(`✅ Разделы о компании: ${statistics.aboutCompanySections}`);
+  }
   
   notification.innerHTML = `
     <div class="publish-notification-content">
@@ -5674,8 +6278,9 @@ function showPublishSuccessNotification() {
         <p>Ваши изменения сохранены и готовы к развертыванию.</p>
         <p><strong>Все обновления будут доступны на домене в течение 24 часов.</strong></p>
         <div class="publish-notification-details">
-          <p>✅ Экспорт данных завершен</p>
-          <p>✅ JSON файл сохранен на устройство</p>
+          <p style="font-weight: 600; margin-bottom: 10px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 8px;">Экспортированные данные:</p>
+          ${details.map(detail => `<p>${detail}</p>`).join('')}
+          <p style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2);">✅ JSON файл сохранен на устройство</p>
           <p>⏳ Ожидается синхронизация с сервером</p>
         </div>
         <p class="publish-notification-footer">
@@ -5842,66 +6447,1773 @@ function showPublishErrorNotification(errorMessage) {
   }
 }
 
-// Функция попытки отправки через Telegram
-async function attemptTelegramSend(data) {
+// Обработчик выбора файла для импорта
+async function handleImportFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  const importButton = document.getElementById('importButton');
+  const buttonIcon = importButton.querySelector('i');
+  const buttonText = importButton.querySelector('span');
+  
+  // Добавляем анимацию загрузки
+  importButton.classList.add('loading');
+  buttonIcon.className = 'fas fa-spinner';
+  buttonText.textContent = 'Импорт...';
+  
   try {
-    // Проверяем, есть ли настройки Telegram в localStorage
-    let telegramSettings = JSON.parse(localStorage.getItem('telegramSettings') || '{}');
+    // Читаем файл
+    const fileContent = await readFileAsText(file);
     
-    // Встроенные настройки по умолчанию
-    const defaultTelegramSettings = {
-      botToken: '7939563786:AAFhyZELlsYsDKTdl8ofC4K4bRO0sYubFaE',
-      chatId: '5214842448'
-    };
+    // Парсим JSON
+    const importData = JSON.parse(fileContent);
     
-    // Если настройки не найдены, используем встроенные
-    if (!telegramSettings.botToken || !telegramSettings.chatId) {
-      telegramSettings = defaultTelegramSettings;
-      localStorage.setItem('telegramSettings', JSON.stringify(telegramSettings));
-      console.log('Установлены встроенные настройки Telegram для публикации');
+    // Восстанавливаем данные
+    const statistics = await restoreDataFromImport(importData);
+    
+    // Показываем уведомление об успехе
+    showImportSuccessNotification(statistics);
+    
+    // Очищаем input для возможности повторного выбора того же файла
+    event.target.value = '';
+    
+    // Пытаемся обновить данные на странице без перезагрузки
+    try {
+      // Если есть функция загрузки товаров, вызываем её
+      if (typeof loadProducts === 'function') {
+        loadProducts();
+      }
+      
+      // Если есть функция обновления каталога, вызываем её
+      if (typeof window.initCatalogSystem === 'function') {
+        window.initCatalogSystem();
+      }
+      
+    } catch (error) {
+      console.warn('⚠️ Не удалось обновить данные автоматически:', error);
     }
     
-    if (telegramSettings.botToken && telegramSettings.chatId) {
-      console.log('Найдены настройки Telegram, пытаемся отправить...');
-      await sendToTelegram(data, telegramSettings);
-    } else {
-      console.log('Настройки Telegram не найдены, пропускаем отправку');
-      // Показываем подсказку пользователю
-      setTimeout(() => {
-        if (typeof showNotification === 'function') {
-          showNotification('💡 Совет: Настройте Telegram Bot для автоматической отправки файлов!', 'info');
-        }
-      }, 3000);
-    }
   } catch (error) {
-    console.log('Ошибка при отправке в Telegram:', error);
+    console.error('Ошибка при импорте:', error);
+    showImportErrorNotification(error.message);
+    event.target.value = '';
+  } finally {
+    // Возвращаем кнопку в исходное состояние
+    setTimeout(() => {
+      importButton.classList.remove('loading');
+      buttonIcon.className = 'fas fa-download';
+      buttonText.textContent = 'Внести';
+    }, 1000);
   }
 }
 
-// Функция отправки в Telegram
-async function sendToTelegram(data, settings) {
-  const jsonString = JSON.stringify(data, null, 2);
-  const blob = new Blob([jsonString], { type: 'application/json' });
-  
-  const formData = new FormData();
-  formData.append('chat_id', settings.chatId);
-  formData.append('document', blob, `site-export-${new Date().toISOString().split('T')[0]}.json`);
-  formData.append('caption', '🚀 Новый экспорт настроек сайта');
-  
-  const response = await fetch(`https://api.telegram.org/bot${settings.botToken}/sendDocument`, {
-    method: 'POST',
-    body: formData
+// Функция чтения файла как текста
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target.result);
+    reader.onerror = (e) => reject(new Error('Ошибка чтения файла'));
+    reader.readAsText(file);
   });
+}
+
+// Функция восстановления данных из импорта
+async function restoreDataFromImport(importData) {
+  const statistics = {
+    imported: {},
+    skipped: {}
+  };
   
-  if (response.ok) {
-    console.log('Файл успешно отправлен в Telegram');
-    setTimeout(() => {
-      if (typeof showNotification === 'function') {
-        showNotification('📱 Файл также отправлен в Telegram!', 'success');
-      }
-    }, 2000);
-  } else {
-    throw new Error('Ошибка отправки в Telegram');
+  try {
+    // Восстанавливаем товары
+    if (importData.products && Array.isArray(importData.products)) {
+      localStorage.setItem('products', JSON.stringify(importData.products));
+      statistics.imported.products = importData.products.length;
+    } else {
+      statistics.skipped.products = 'Не найдено в файле';
+    }
+    
+    // Восстанавливаем категории
+    if (importData.categories && Array.isArray(importData.categories)) {
+      localStorage.setItem('categories', JSON.stringify(importData.categories));
+      statistics.imported.categories = importData.categories.length;
+    } else {
+      statistics.skipped.categories = 'Не найдено в файле';
+    }
+    
+    // Восстанавливаем подкатегории
+    if (importData.subcategories && Array.isArray(importData.subcategories)) {
+      localStorage.setItem('subcategories', JSON.stringify(importData.subcategories));
+      statistics.imported.subcategories = importData.subcategories.length;
+    } else {
+      statistics.skipped.subcategories = 'Не найдено в файле';
+    }
+    
+    // Восстанавливаем настройки сайта
+    if (importData.siteSettings && typeof importData.siteSettings === 'object') {
+      localStorage.setItem('siteSettings', JSON.stringify(importData.siteSettings));
+      statistics.imported.siteSettings = Object.keys(importData.siteSettings).length;
+    } else {
+      statistics.skipped.siteSettings = 'Не найдено в файле';
+    }
+    
+    // Восстанавливаем социальные сети
+    if (importData.socialNetworks && typeof importData.socialNetworks === 'object') {
+      localStorage.setItem('socialNetworks', JSON.stringify(importData.socialNetworks));
+      statistics.imported.socialNetworks = Object.keys(importData.socialNetworks).length;
+    } else {
+      statistics.skipped.socialNetworks = 'Не найдено в файле';
+    }
+    
+    // Восстанавливаем настройки документов
+    if (importData.documentsSettings && typeof importData.documentsSettings === 'object') {
+      localStorage.setItem('documentsSettings', JSON.stringify(importData.documentsSettings));
+      statistics.imported.documentsSettings = Object.keys(importData.documentsSettings).length;
+    } else {
+      statistics.skipped.documentsSettings = 'Не найдено в файле';
+    }
+    
+    // Восстанавливаем разделы политики конфиденциальности
+    if (importData.privacyPolicySections && Array.isArray(importData.privacyPolicySections)) {
+      localStorage.setItem('privacyPolicySections', JSON.stringify(importData.privacyPolicySections));
+      statistics.imported.privacyPolicySections = importData.privacyPolicySections.length;
+    } else {
+      statistics.skipped.privacyPolicySections = 'Не найдено в файле';
+    }
+    
+    // Восстанавливаем разделы доставки и оплаты
+    if (importData.deliveryPaymentSections && Array.isArray(importData.deliveryPaymentSections)) {
+      localStorage.setItem('deliveryPaymentSections', JSON.stringify(importData.deliveryPaymentSections));
+      statistics.imported.deliveryPaymentSections = importData.deliveryPaymentSections.length;
+    } else {
+      statistics.skipped.deliveryPaymentSections = 'Не найдено в файле';
+    }
+    
+    // Восстанавливаем разделы о компании
+    if (importData.aboutCompanySections && Array.isArray(importData.aboutCompanySections)) {
+      localStorage.setItem('aboutCompanySections', JSON.stringify(importData.aboutCompanySections));
+      statistics.imported.aboutCompanySections = importData.aboutCompanySections.length;
+    } else {
+      statistics.skipped.aboutCompanySections = 'Не найдено в файле';
+    }
+
+    // Восстанавливаем данные информационной панели (контакты, доставка, график работы)
+    if (importData.infoPanelData && typeof importData.infoPanelData === 'object') {
+      localStorage.setItem('infoPanelData', JSON.stringify(importData.infoPanelData));
+      statistics.imported.infoPanelData = 'OK';
+    } else {
+      statistics.skipped.infoPanelData = 'Не найдено в файле';
+    }
+
+    // Восстанавливаем секции преимуществ
+    if (importData.advantagesSections && Array.isArray(importData.advantagesSections)) {
+      localStorage.setItem('advantagesSections', JSON.stringify(importData.advantagesSections));
+      statistics.imported.advantagesSections = importData.advantagesSections.length;
+    } else {
+      statistics.skipped.advantagesSections = 'Не найдено в файле';
+    }
+
+    // Восстанавливаем настройки страницы "О нас"
+    if (importData.aboutPageSettings && typeof importData.aboutPageSettings === 'object') {
+      localStorage.setItem('aboutPageSettings', JSON.stringify(importData.aboutPageSettings));
+      statistics.imported.aboutPageSettings = 'OK';
+    } else {
+      statistics.skipped.aboutPageSettings = 'Не найдено в файле';
+    }
+
+    // Восстанавливаем настройки Telegram
+    if (importData.telegramSettings && typeof importData.telegramSettings === 'object') {
+      localStorage.setItem('telegramSettings', JSON.stringify(importData.telegramSettings));
+      statistics.imported.telegramSettings = 'OK';
+    } else {
+      statistics.skipped.telegramSettings = 'Не найдено в файле';
+    }
+    
+    return statistics;
+    
+  } catch (error) {
+    console.error('❌ Ошибка при восстановлении данных:', error);
+    throw new Error(`Ошибка восстановления данных: ${error.message}`);
   }
 }
+
+// Функция показа уведомления об успешном импорте
+function showImportSuccessNotification(statistics) {
+  const notification = document.createElement('div');
+  notification.className = 'import-success-notification';
+  
+  // Формируем детали импорта
+  const details = [];
+  if (statistics.imported.products !== undefined) {
+    details.push(`✅ Товары: ${statistics.imported.products}`);
+  }
+  if (statistics.imported.categories !== undefined) {
+    details.push(`✅ Категории: ${statistics.imported.categories}`);
+  }
+  if (statistics.imported.subcategories !== undefined) {
+    details.push(`✅ Подкатегории: ${statistics.imported.subcategories}`);
+  }
+  if (statistics.imported.socialNetworks !== undefined) {
+    details.push(`✅ Соцсети: ${statistics.imported.socialNetworks}`);
+  }
+  if (statistics.imported.siteSettings !== undefined) {
+    details.push(`✅ Настройки сайта: ${statistics.imported.siteSettings} полей`);
+  }
+  if (statistics.imported.documentsSettings !== undefined) {
+    details.push(`✅ Настройки документов: ${statistics.imported.documentsSettings} полей`);
+  }
+  if (statistics.imported.privacyPolicySections !== undefined) {
+    details.push(`✅ Разделы политики конфиденциальности: ${statistics.imported.privacyPolicySections}`);
+  }
+  if (statistics.imported.deliveryPaymentSections !== undefined) {
+    details.push(`✅ Разделы доставки и оплаты: ${statistics.imported.deliveryPaymentSections}`);
+  }
+  if (statistics.imported.aboutCompanySections !== undefined) {
+    details.push(`✅ Разделы о компании: ${statistics.imported.aboutCompanySections}`);
+  }
+  
+  notification.innerHTML = `
+    <div class="import-notification-content">
+      <div class="import-notification-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="import-notification-text">
+        <h3>🎉 Данные успешно импортированы!</h3>
+        <p>Все изменения восстановлены из файла.</p>
+        <div class="import-notification-details">
+          <p style="font-weight: 600; margin-bottom: 10px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 8px;">Импортированные данные:</p>
+          ${details.map(detail => `<p>${detail}</p>`).join('')}
+          <p style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2);">💡 Рекомендуется обновить страницу для применения изменений</p>
+        </div>
+        <p class="import-notification-footer">
+          <em>Данные сохранены в localStorage</em>
+        </p>
+      </div>
+      <button class="import-notification-close">&times;</button>
+    </div>
+  `;
+  
+  // Добавляем стили (похожие на стили публикации, но с синим цветом)
+  const style = document.createElement('style');
+  style.textContent = `
+    .import-success-notification {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+      padding: 0;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.3);
+      z-index: 10000;
+      max-width: 500px;
+      width: 90%;
+      animation: importNotificationAppear 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      overflow: hidden;
+    }
+    
+    .import-notification-content {
+      padding: 30px;
+      position: relative;
+    }
+    
+    .import-notification-icon {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    
+    .import-notification-icon i {
+      font-size: 48px;
+      color: #fff;
+      animation: checkPulse 2s ease-in-out infinite;
+    }
+    
+    .import-notification-text h3 {
+      margin: 0 0 15px 0;
+      font-size: 24px;
+      text-align: center;
+      font-weight: 700;
+    }
+    
+    .import-notification-text p {
+      margin: 10px 0;
+      line-height: 1.6;
+      text-align: center;
+    }
+    
+    .import-notification-details {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+    }
+    
+    .import-notification-details p {
+      margin: 5px 0;
+      text-align: left;
+      font-size: 14px;
+    }
+    
+    .import-notification-footer {
+      font-style: italic;
+      font-size: 14px;
+      opacity: 0.9;
+      margin-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      padding-top: 15px;
+    }
+    
+    .import-notification-close {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: none;
+      border: none;
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    
+    .import-notification-close:hover {
+      opacity: 1;
+    }
+    
+    @keyframes importNotificationAppear {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.7) rotateY(90deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotateY(0deg);
+      }
+    }
+    
+    @keyframes checkPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    
+    @keyframes importNotificationDisappear {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.8) translateY(20px);
+      }
+    }
+  `;
+  
+  document.head.appendChild(style);
+  document.body.appendChild(notification);
+  
+  // Обработчик закрытия
+  const closeBtn = notification.querySelector('.import-notification-close');
+  closeBtn.addEventListener('click', () => {
+    notification.style.animation = 'importNotificationDisappear 0.4s ease-in-out';
+    setTimeout(() => {
+      if (notification.parentNode) {
+        notification.parentNode.removeChild(notification);
+      }
+      if (style.parentNode) {
+        style.parentNode.removeChild(style);
+      }
+    }, 400);
+  });
+  
+  // Автоматическое закрытие через 10 секунд
+  setTimeout(() => {
+    if (notification.parentNode) {
+      closeBtn.click();
+    }
+  }, 10000);
+}
+
+// Функция показа уведомления об ошибке импорта
+function showImportErrorNotification(errorMessage) {
+  if (typeof showNotification === 'function') {
+    showNotification(`Ошибка импорта: ${errorMessage}`, 'error');
+  } else {
+    alert(`Ошибка импорта: ${errorMessage}`);
+  }
+}
+
+// ===== ПУБЛИКАЦИЯ НА СЕРВЕР (save-data.php) =====
+
+async function uploadToJsonBin(data) {
+  try {
+
+    const response = await fetch('/save-data.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Ошибка сохранения (${response.status}): ${errorText}`);
+    }
+
+
+    setTimeout(() => {
+      if (typeof showNotification === 'function') {
+        showNotification('Данные успешно опубликованы!', 'success');
+      }
+    }, 1500);
+  } catch (error) {
+    console.error('Ошибка публикации:', error);
+    setTimeout(() => {
+      if (typeof showNotification === 'function') {
+        showNotification('Ошибка публикации: ' + error.message, 'error');
+      }
+    }, 1500);
+  }
+}
+
+// ===== СИНХРОНИЗАЦИЯ ИЗ site-data.json (для админки) =====
+async function syncFromJsonBin() {
+
+  const response = await fetch('/site-data.json?v=' + Date.now());
+  if (!response.ok) throw new Error(`Ошибка загрузки данных: ${response.status}`);
+
+  const importData = await response.json();
+
+  const statistics = await restoreDataFromImport(importData);
+
+  try {
+    if (typeof loadProducts === 'function') loadProducts();
+    if (typeof window.initCatalogSystem === 'function') window.initCatalogSystem();
+  } catch {}
+
+  if (typeof showNotification === 'function') {
+    showNotification('Данные успешно синхронизированы!', 'success');
+  }
+  showImportSuccessNotification(statistics);
+  return { success: true, statistics };
+}
+
+async function manualSyncFromJsonBin() {
+  const button = document.getElementById('syncButton') || document.getElementById('importButton');
+
+  if (button) {
+    const buttonIcon = button.querySelector('i');
+    const buttonText = button.querySelector('span');
+
+    button.classList.add('loading');
+    if (buttonIcon) buttonIcon.className = 'fas fa-spinner';
+    if (buttonText) buttonText.textContent = 'Синхронизация...';
+
+    try {
+      await syncFromJsonBin();
+    } catch (error) {
+      console.error('Ошибка синхронизации:', error);
+    } finally {
+      setTimeout(() => {
+        button.classList.remove('loading');
+        if (buttonIcon) buttonIcon.className = 'fas fa-sync-alt';
+        if (buttonText) buttonText.textContent = 'Синхронизировать';
+      }, 1000);
+    }
+  } else {
+    await syncFromJsonBin();
+  }
+}
+
+// ===== СИСТЕМА КАТАЛОГА =====
+
+// Инициализация системы каталога
+function initCatalogSystem() {
+  // Ждем, пока catalog.js загрузится
+  if (typeof CatalogManager === 'undefined') {
+    setTimeout(initCatalogSystem, 100);
+    return;
+  }
+  
+  
+  // Инициализируем менеджер каталога
+  if (!window.catalogManager) {
+    window.catalogManager = new CatalogManager();
+  }
+  
+  // Слушаем события фильтрации товаров
+  document.addEventListener('filterProducts', (event) => {
+    const { category, subcategory } = event.detail;
+    
+    // Фильтруем товары на странице
+    filterProductsOnPage(category, subcategory);
+  });
+  
+  // Восстанавливаем фильтр после перезагрузки страницы
+  restoreCategoryFilter();
+  
+}
+
+// Восстановление фильтра категории после перезагрузки страницы
+function restoreCategoryFilter() {
+  try {
+    const savedFilter = localStorage.getItem('pendingCategoryFilter');
+    if (!savedFilter) {
+      return;
+    }
+    
+    const filter = JSON.parse(savedFilter);
+    
+    // Проверяем, что фильтр не слишком старый (не более 5 секунд)
+    if (Date.now() - filter.timestamp > 5000) {
+      localStorage.removeItem('pendingCategoryFilter');
+      return;
+    }
+    
+    
+    // Применяем фильтр
+    if (filter.category) {
+      // Небольшая задержка для полной загрузки страницы
+      setTimeout(() => {
+        filterProductsOnPage(filter.category, filter.subcategory);
+        // Очищаем сохраненный фильтр после применения
+        localStorage.removeItem('pendingCategoryFilter');
+      }, 500);
+    }
+  } catch (error) {
+    console.error('❌ Ошибка при восстановлении фильтра:', error);
+    localStorage.removeItem('pendingCategoryFilter');
+  }
+}
+
+// Фильтрация товаров на странице
+async function filterProductsOnPage(category, subcategory) {
+  // Если категория не передана, восстанавливаем из localStorage
+  if (!category && subcategory) {
+    category = localStorage.getItem('selectedCategory') || null;
+  }
+  
+  
+  // Скрываем контейнеры с популярными/со скидкой товарами
+  const productsSlider = document.getElementById('productsSlider');
+  const productsTabs = document.querySelector('.products-tabs');
+  const productsFiltered = document.getElementById('productsFiltered');
+  const filteredProductsGrid = document.getElementById('filteredProductsGrid');
+  const filteredTitle = document.getElementById('filteredTitle');
+  
+  if (productsSlider) {
+    productsSlider.style.display = 'none';
+  }
+  
+  if (productsTabs) {
+    productsTabs.style.display = 'none';
+  }
+  
+  // Показываем контейнер для отфильтрованных товаров
+  if (productsFiltered) {
+    productsFiltered.style.display = 'block';
+  }
+  
+  // Показываем индикатор загрузки
+  if (filteredProductsGrid) {
+    filteredProductsGrid.innerHTML = '<div class="loading-indicator">Загрузка товаров...</div>';
+  } else {
+    console.error('❌ Контейнер для отфильтрованных товаров не найден!');
+  }
+  
+  try {
+    // Загружаем товары только из localStorage
+    const localProducts = JSON.parse(localStorage.getItem('products') || '[]');
+    
+    // Фильтруем товары по категории и подкатегории
+    let filteredProducts = localProducts;
+    
+    if (category) {
+      filteredProducts = filteredProducts.filter(product => 
+        product.category === category || product.category_code === category
+      );
+    }
+    
+    if (subcategory) {
+      filteredProducts = filteredProducts.filter(product => 
+        product.subcategory === subcategory || product.subcategory_code === subcategory
+      );
+    }
+    
+    
+    // Обновляем заголовок
+    const categoryName = getCategoryName(category);
+    const subcategoryName = getSubcategoryName(category, subcategory);
+    
+    if (filteredTitle) {
+      if (subcategoryName && categoryName) {
+        filteredTitle.textContent = `${categoryName} / ${subcategoryName}`;
+      } else if (subcategoryName) {
+        filteredTitle.textContent = subcategoryName;
+      } else if (categoryName) {
+        filteredTitle.textContent = categoryName;
+      } else {
+        filteredTitle.textContent = 'Категория';
+      }
+    }
+    
+    // Рендерим товары
+    if (filteredProductsGrid) {
+      if (filteredProducts.length === 0) {
+        filteredProductsGrid.innerHTML = '<div class="no-products">Товары не найдены</div>';
+      } else {
+        renderFilteredProducts(filteredProducts, filteredProductsGrid);
+      }
+    } else {
+      console.error('❌ Контейнер для отфильтрованных товаров не найден при рендеринге!');
+    }
+    
+    // Показываем сообщение о количестве найденных товаров
+    let message = `Найдено товаров: ${filteredProducts.length}`;
+    if (subcategoryName) {
+      message += ` в подкатегории "${subcategoryName}"`;
+    } else if (categoryName) {
+      message += ` в категории "${categoryName}"`;
+    }
+    
+    if (typeof showNotification === 'function') {
+      showNotification(message, 'info');
+    }
+    
+    
+  } catch (error) {
+    console.error('❌ Ошибка при фильтрации товаров:', error);
+    if (filteredProductsGrid) {
+      filteredProductsGrid.innerHTML = '<div class="no-products">Ошибка загрузки товаров</div>';
+    }
+  }
+}
+
+// Сброс фильтра и возврат к популярным/со скидкой товарам
+function clearProductFilter() {
+  
+  // Скрываем контейнер с отфильтрованными товарами
+  const productsFiltered = document.getElementById('productsFiltered');
+  if (productsFiltered) {
+    productsFiltered.style.display = 'none';
+  }
+  
+  // Показываем контейнеры с популярными/со скидкой товарами
+  const productsSlider = document.getElementById('productsSlider');
+  const productsTabs = document.querySelector('.products-tabs');
+  
+  if (productsSlider) {
+    productsSlider.style.display = 'block';
+  }
+  
+  if (productsTabs) {
+    productsTabs.style.display = 'flex';
+  }
+  
+  // Очищаем контейнер отфильтрованных товаров
+  const filteredProductsGrid = document.getElementById('filteredProductsGrid');
+  if (filteredProductsGrid) {
+    filteredProductsGrid.innerHTML = '';
+  }
+  
+  if (typeof showNotification === 'function') {
+    showNotification('Показаны все товары', 'info');
+  }
+  
+}
+
+// Делаем функцию глобальной для использования в onclick
+window.clearProductFilter = clearProductFilter;
+
+// Рендеринг отфильтрованных товаров
+// ПОЛНАЯ ПЕРЕДЕЛКА: используем ТОЧНО ТОТ ЖЕ подход, что и в products-api.js (который работает)
+function renderFilteredProducts(products, container) {
+  if (!container) {
+    console.error('❌ Контейнер не найден');
+    return;
+  }
+  
+  // Очищаем контейнер перед добавлением новых товаров
+  container.innerHTML = '';
+  
+  // Если товаров нет, показываем сообщение
+  if (!products || products.length === 0) {
+    container.innerHTML = '<div class="no-products">Товары не найдены</div>';
+    return;
+  }
+  
+  
+  // Добавляем товары на страницу (ТОЧНАЯ КОПИЯ логики из products-api.js)
+  products.forEach((product, index) => {
+    const productCard = document.createElement('article');
+    productCard.className = 'product-card';
+    productCard.dataset.id = product.id;
+    productCard.dataset.category = product.category || 'other';
+    productCard.dataset.aos = 'fade-up';
+    
+    // Добавляем артикул в data-атрибут для поиска
+    if (product.sku) {
+      productCard.dataset.sku = product.sku;
+    }
+    
+    // Формируем URL изображения
+    let imageUrl = product.image_url || product.image;
+    // Проверяем, не является ли это base64 изображением (data:image/...) или абсолютным URL
+    if (imageUrl && !imageUrl.startsWith('http') && !imageUrl.startsWith('/') && !imageUrl.startsWith('data:')) {
+      imageUrl = `${window.location.origin}/${imageUrl}`;
+    }
+    
+    // Создаем HTML для карточки товара
+    const title = product.title || product.name || '';
+    const imageHtml = imageUrl ? `<img src="${imageUrl}" alt="${title || 'Товар'}" loading="lazy">` : '';
+    
+    // Обработка скидки и цены
+    const originalPrice = Number(product.price || 0);
+    const discount = product.discount || 0;
+    const hasDiscount = discount > 0;
+    const discountedPrice = hasDiscount ? originalPrice * (1 - discount / 100) : originalPrice;
+    const priceValue = hasDiscount ? discountedPrice : originalPrice;
+    
+    // Формируем HTML для цены
+    let priceHtml = '';
+    if (hasDiscount) {
+      priceHtml = `
+        <div class="product-card__price">
+          <span class="product-card__price-old">${originalPrice.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB' })}</span>
+          <span class="product-card__price-new">${discountedPrice.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB' })}</span>
+        </div>
+      `;
+    } else {
+      priceHtml = `<div class="product-card__price">${originalPrice.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB' })}</div>`;
+    }
+    
+    // Формируем бейджи
+    const badges = [];
+    if (product.popular) {
+      badges.push('<span class="product-badge product-badge--popular"><i class="fas fa-star"></i> Популярный</span>');
+    }
+    if (hasDiscount) {
+      badges.push(`<span class="product-badge product-badge--discount">-${discount}%</span>`);
+    }
+    const badgesHtml = badges.length > 0 ? `<div class="product-card__badges">${badges.join('')}</div>` : '';
+    
+    const skuHtml = product.sku ? `<div class="product-card__sku" style="display:none;">${product.sku}</div>` : '';
+    
+    productCard.innerHTML = `
+      <div class="product-card__content">
+        <div class="product-card__image">
+          ${badgesHtml}
+          ${imageHtml}
+        </div>
+        <div class="product-card__info">
+          <h3 class="product-card__title">${title}</h3>
+          ${priceHtml}
+          ${skuHtml}
+        </div>
+        <div class="product-card__actions">
+          <button class="btn btn-primary" data-action="add-to-cart">Добавить в корзину</button>
+        </div>
+      </div>
+    `;
+
+    // Обработчики кнопок (ТОЧНАЯ КОПИЯ из products-api.js)
+    const addBtn = productCard.querySelector('[data-action="add-to-cart"]');
+    if (addBtn) {
+      addBtn.addEventListener('click', async (e) => {
+        e.stopPropagation(); // Предотвращаем открытие карточки при клике на кнопку
+        
+        
+        // Используем функции из products-api.js
+        let fn = null;
+        
+        // Пытаемся получить функцию через productsApi
+        if (window.productsApi && typeof window.productsApi.getAddToCart === 'function') {
+          fn = window.productsApi.getAddToCart();
+        } else if (typeof window.getAddToCart === 'function') {
+          fn = window.getAddToCart();
+        } else {
+          fn = typeof window.addToCart === 'function' ? window.addToCart : null;
+        }
+        
+        // Если функция не найдена сразу, ждем её инициализации
+        if (!fn) {
+          
+          if (window.productsApi && typeof window.productsApi.waitForAddToCart === 'function') {
+            fn = await window.productsApi.waitForAddToCart(3000);
+          } else if (typeof window.waitForAddToCart === 'function') {
+            fn = await window.waitForAddToCart(3000);
+          } else {
+            // Простое ожидание
+            for (let i = 0; i < 30; i++) {
+              await new Promise(resolve => setTimeout(resolve, 100));
+              if (typeof window.addToCart === 'function') {
+                fn = window.addToCart;
+                break;
+              }
+            }
+          }
+        }
+        
+        // Проверяем еще раз перед вызовом
+        if (!fn || typeof fn !== 'function') {
+          fn = typeof window.addToCart === 'function' ? window.addToCart : null;
+        }
+        
+        if (typeof fn === 'function') {
+          try {
+            // Поддержка обеих сигнатур: desktop (4 аргумента) и mobile (объект)
+            if (fn.length >= 2) {
+              // Desktop версия: (productId, title, price, image)
+              fn(product.id, title, priceValue, imageUrl);
+            } else {
+              // Mobile версия: (item)
+              fn({
+                id: product.id,
+                title,
+                price: priceValue,
+                image: imageUrl,
+                quantity: 1
+              });
+            }
+            
+            // Скрываем товар из списка после добавления в корзину
+            productCard.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+            productCard.style.opacity = '0';
+            productCard.style.transform = 'scale(0.9)';
+            
+            // Удаляем элемент после анимации
+            setTimeout(() => {
+              productCard.remove();
+            }, 300);
+          } catch (error) {
+            console.error('❌ Ошибка при добавлении товара в корзину:', error);
+            if (typeof window.showNotification === 'function') {
+              window.showNotification('Не удалось добавить товар в корзину', 'error');
+            }
+          }
+        } else {
+          console.error('❌ addToCart не инициализирован');
+          if (typeof window.showNotification === 'function') {
+            window.showNotification('Не удалось добавить товар в корзину. Попробуйте обновить страницу', 'error');
+          }
+        }
+      });
+    }
+
+    // Добавляем обработчик клика на карточку для открытия модального окна
+    productCard.addEventListener('click', (e) => {
+      // Игнорируем клик на кнопку "Добавить в корзину"
+      if (e.target.closest('[data-action="add-to-cart"]')) {
+        return;
+      }
+      
+      // Открываем модальное окно с информацией о товаре
+      if (typeof window.openProductModal === 'function') {
+        window.openProductModal(product);
+      }
+    });
+    
+    // Добавляем стиль курсора для карточки
+    productCard.style.cursor = 'pointer';
+
+    container.appendChild(productCard);
+    
+    // Обновляем отображение наличия товара после добавления в DOM
+    if (typeof window.updateProductStockDisplay === 'function') {
+      window.updateProductStockDisplay(product.id);
+    }
+  });
+  
+  // Обновляем данные о товарах в модуле поиска после рендеринга
+  if (window.productSearch && typeof window.productSearch.updateProductsData === 'function') {
+    window.productSearch.updateProductsData(products);
+  }
+  
+}
+
+// Получение названия категории по коду
+function getCategoryName(categoryCode) {
+  if (!categoryCode) return null;
+  
+  const categories = JSON.parse(localStorage.getItem('categories') || '[]');
+  const category = categories.find(cat => cat.code === categoryCode);
+  return category ? category.name : categoryCode;
+}
+
+// Получение названия подкатегории по коду
+function getSubcategoryName(categoryCode, subcategoryCode) {
+  if (!subcategoryCode || !categoryCode) return null;
+  
+  const subcategories = JSON.parse(localStorage.getItem('subcategories') || '[]');
+  const subcategory = subcategories.find(sub => 
+    sub.code === subcategoryCode && sub.category_code === categoryCode
+  );
+  return subcategory ? subcategory.name : subcategoryCode;
+}
+
+// Добавляем CSS для анимации появления товаров
+const catalogStyle = document.createElement('style');
+catalogStyle.textContent = `
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+`;
+document.head.appendChild(catalogStyle);
+
+// ===== ПАНЕЛЬ ЗАКАЗОВ (ADMIN) =====
+
+const ORDERS_ADMIN_KEY = 'chern2-admin-2026';
+
+const ORDER_STATUSES = ['Новый', 'В обработке', 'Подтверждён', 'Доставляется', 'Выполнен', 'Отменён'];
+
+const STATUS_META = {
+  'Новый':        { color: '#4a90e2', bg: 'rgba(74,144,226,.12)',  icon: '🔵' },
+  'В обработке':  { color: '#f0a500', bg: 'rgba(240,165,0,.12)',   icon: '🟡' },
+  'Подтверждён':  { color: '#10b981', bg: 'rgba(16,185,129,.12)',  icon: '✅' },
+  'Доставляется': { color: '#7b68ee', bg: 'rgba(123,104,238,.12)', icon: '🚚' },
+  'Выполнен':     { color: '#4caf50', bg: 'rgba(76,175,80,.12)',   icon: '🟢' },
+  'Отменён':      { color: '#e05050', bg: 'rgba(224,80,80,.12)',   icon: '🔴' }
+};
+
+const CONTACT_META = {
+  phone:    { icon: 'fas fa-phone-alt', label: 'Телефон',  color: '#4caf50' },
+  whatsapp: { icon: 'fab fa-whatsapp',  label: 'WhatsApp', color: '#25d366' },
+  telegram: { icon: 'fab fa-telegram',  label: 'Telegram', color: '#2ca5e0' },
+  email:    { icon: 'fas fa-envelope',  label: 'Email',    color: '#f0a500' }
+};
+
+function openOrdersPanel() {
+  let panel = document.getElementById('adminOrdersPanel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'adminOrdersPanel';
+    panel.innerHTML = `
+      <div class="aop-overlay"></div>
+      <div class="aop-drawer">
+        <div class="aop-header">
+          <div class="aop-header-top">
+            <div class="aop-title">
+              <div class="aop-title-icon"><i class="fas fa-shopping-bag"></i></div>
+              <div>
+                <div class="aop-title-text">Заказы</div>
+                <div class="aop-title-sub">Панель управления</div>
+              </div>
+            </div>
+            <div class="aop-header-btns">
+              <button class="aop-refresh" title="Обновить список"><i class="fas fa-sync-alt"></i></button>
+              <button class="aop-close" title="Закрыть"><i class="fas fa-times"></i></button>
+            </div>
+          </div>
+          <div class="aop-stats">
+            <div class="aop-stat aop-stat--total"><span class="aop-stat-val" id="aopStatTotal">—</span><span class="aop-stat-lbl">Всего</span></div>
+            <div class="aop-stat aop-stat--new"><span class="aop-stat-val" id="aopStatNew">—</span><span class="aop-stat-lbl">Новых</span></div>
+            <div class="aop-stat aop-stat--process"><span class="aop-stat-val" id="aopStatProcess">—</span><span class="aop-stat-lbl">В работе</span></div>
+            <div class="aop-stat aop-stat--revenue"><span class="aop-stat-val" id="aopStatRevenue">—</span><span class="aop-stat-lbl">Выручка</span></div>
+          </div>
+          <div class="aop-controls">
+            <div class="aop-search-wrap">
+              <i class="fas fa-search aop-search-icon"></i>
+              <input class="aop-search" type="text" placeholder="Поиск по имени, телефону, номеру…">
+              <button class="aop-search-clear" style="display:none"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="aop-filter-chips">
+              <button class="aop-chip aop-chip--active" data-val="">Все</button>
+              ${ORDER_STATUSES.map(s => `<button class="aop-chip" data-val="${s}" style="--chip-color:${STATUS_META[s]?.color}">${STATUS_META[s]?.icon} ${s}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="aop-body">
+          <div class="aop-loading">
+            <div class="aop-skeleton"></div>
+            <div class="aop-skeleton aop-skeleton--sm"></div>
+            <div class="aop-skeleton"></div>
+            <div class="aop-skeleton aop-skeleton--sm"></div>
+          </div>
+          <div class="aop-list"></div>
+          <div class="aop-empty" style="display:none">
+            <div class="aop-empty-icon">📭</div>
+            <div class="aop-empty-title">Заказов пока нет</div>
+            <div class="aop-empty-sub">Когда клиент сделает заказ — он появится здесь</div>
+          </div>
+        </div>
+        <div class="aop-toast" id="aopToast"></div>
+      </div>
+    `;
+    document.body.appendChild(panel);
+    injectOrdersPanelStyles();
+
+    panel.querySelector('.aop-overlay').addEventListener('click', closeOrdersPanel);
+    panel.querySelector('.aop-close').addEventListener('click', closeOrdersPanel);
+    panel.querySelector('.aop-refresh').addEventListener('click', () => {
+      const icon = panel.querySelector('.aop-refresh i');
+      icon.style.transition = 'transform .6s';
+      icon.style.transform = 'rotate(360deg)';
+      setTimeout(() => { icon.style.transition = ''; icon.style.transform = ''; }, 620);
+      loadOrders(panel);
+    });
+
+    const searchInput = panel.querySelector('.aop-search');
+    const clearBtn = panel.querySelector('.aop-search-clear');
+    searchInput.addEventListener('input', debounce(() => {
+      clearBtn.style.display = searchInput.value ? 'flex' : 'none';
+      loadOrders(panel);
+    }, 350));
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      clearBtn.style.display = 'none';
+      loadOrders(panel);
+    });
+
+    panel.querySelectorAll('.aop-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        panel.querySelectorAll('.aop-chip').forEach(c => c.classList.remove('aop-chip--active'));
+        chip.classList.add('aop-chip--active');
+        loadOrders(panel);
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && panel.classList.contains('aop-open')) closeOrdersPanel();
+    });
+  }
+  panel.classList.add('aop-open');
+  loadOrders(panel);
+}
+
+function closeOrdersPanel() {
+  const panel = document.getElementById('adminOrdersPanel');
+  if (panel) panel.classList.remove('aop-open');
+}
+
+function aopToast(msg, type = 'success') {
+  const t = document.getElementById('aopToast');
+  if (!t) return;
+  t.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i> ${msg}`;
+  t.className = `aop-toast aop-toast--${type} aop-toast--show`;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('aop-toast--show'), 2800);
+}
+
+async function loadOrders(panel) {
+  const listEl   = panel.querySelector('.aop-list');
+  const loadEl   = panel.querySelector('.aop-loading');
+  const emptyEl  = panel.querySelector('.aop-empty');
+  const search   = panel.querySelector('.aop-search').value.trim();
+  const activeChip = panel.querySelector('.aop-chip--active');
+  const status   = activeChip ? activeChip.dataset.val : '';
+
+  listEl.innerHTML = '';
+  loadEl.style.display = 'flex';
+  emptyEl.style.display = 'none';
+
+  try {
+    let url = '/api/get-orders.php?key=' + encodeURIComponent(ORDERS_ADMIN_KEY);
+    if (search) url += '&search=' + encodeURIComponent(search);
+    if (status) url += '&status=' + encodeURIComponent(status);
+
+    const res = await fetch(url);
+    const data = await res.json();
+    loadEl.style.display = 'none';
+
+    if (!data.success || !data.orders.length) {
+      emptyEl.style.display = 'flex';
+      updateAopStats([], panel);
+      return;
+    }
+
+    updateAopStats(data.orders, panel);
+    data.orders.forEach((order, i) => {
+      const card = buildOrderCard(order);
+      card.style.animationDelay = `${i * 55}ms`;
+      card.classList.add('aop-card--enter');
+      listEl.appendChild(card);
+    });
+  } catch (e) {
+    loadEl.style.display = 'none';
+    listEl.innerHTML = `<div class="aop-error"><i class="fas fa-exclamation-triangle"></i> Не удалось загрузить: ${e.message}</div>`;
+  }
+}
+
+function updateAopStats(orders, panel) {
+  const total   = orders.length;
+  const newOrd  = orders.filter(o => o.status === 'Новый').length;
+  const inWork  = orders.filter(o => ['В обработке','Подтверждён','Доставляется'].includes(o.status)).length;
+  const revenue = orders.filter(o => o.status === 'Выполнен').reduce((s, o) => s + (o.total_amount || o.totalPrice || 0), 0);
+  animateCount(panel.querySelector('#aopStatTotal'), total);
+  animateCount(panel.querySelector('#aopStatNew'), newOrd);
+  animateCount(panel.querySelector('#aopStatProcess'), inWork);
+  const revEl = panel.querySelector('#aopStatRevenue');
+  if (revEl) revEl.textContent = revenue ? revenue.toLocaleString('ru-RU') + ' ₽' : '0 ₽';
+}
+
+function animateCount(el, target) {
+  if (!el) return;
+  const dur = 600, start = performance.now(), from = 0;
+  const tick = now => {
+    const p = Math.min((now - start) / dur, 1);
+    el.textContent = Math.round(from + (target - from) * p);
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function buildOrderCard(order) {
+  const card = document.createElement('div');
+  card.className = 'aop-card';
+  card.dataset.orderNumber = order.order_number;
+
+  const sm   = STATUS_META[order.status] || { color: '#999', bg: 'rgba(150,150,150,.1)', icon: '⚪' };
+  const date = order.created_at ? new Date(order.created_at).toLocaleString('ru-RU', {
+    day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'
+  }) : '—';
+  const name  = order.customer_name || order.user?.name || '—';
+  const phone = order.customer_phone || order.user?.phone || '';
+  const email = order.customer_email || order.user?.email || '';
+  const total = (order.total_amount || order.totalPrice || 0).toLocaleString('ru-RU');
+  const items = order.items || [];
+  const cm    = CONTACT_META[order.contact_method] || CONTACT_META.phone;
+
+  // Инициалы для аватара
+  const initials = name.split(' ').filter(Boolean).slice(0,2).map(w => w[0].toUpperCase()).join('');
+
+  // Цвет аватара по имени
+  const avatarColors = ['#4a90e2','#7b68ee','#10b981','#f59e0b','#ef4444','#ec4899','#06b6d4'];
+  const avatarColor  = avatarColors[(name.charCodeAt(0) || 0) % avatarColors.length];
+
+  // Строки товаров
+  const itemsHtml = items.map((it, idx) => {
+    const subtotal = ((it.price || 0) * (it.quantity || 1)).toLocaleString('ru-RU');
+    const unitPrice = (it.price || 0).toLocaleString('ru-RU');
+    const img = it.image
+      ? `<img src="${it.image}" class="aop-item-img" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+        + `<div class="aop-item-img aop-item-img--ph" style="display:none"><i class="fas fa-box"></i></div>`
+      : `<div class="aop-item-img aop-item-img--ph"><i class="fas fa-box"></i></div>`;
+    return `
+    <div class="aop-item">
+      <div class="aop-item-num">${idx + 1}</div>
+      <div class="aop-item-thumb">${img}</div>
+      <div class="aop-item-info">
+        <div class="aop-item-title">${it.title || it.product_id || '—'}</div>
+        <div class="aop-item-meta">
+          ${it.sku      ? `<span class="aop-item-sku"><i class="fas fa-barcode"></i> ${it.sku}</span>` : ''}
+          ${it.category ? `<span class="aop-item-cat"><i class="fas fa-tag"></i> ${it.category}</span>` : ''}
+          ${it.product_id ? `<span class="aop-item-pid">ID: ${it.product_id}</span>` : ''}
+        </div>
+      </div>
+      <div class="aop-item-right">
+        <div class="aop-item-qty-price">${unitPrice} ₽ × ${it.quantity || 1}</div>
+        <div class="aop-item-price">${subtotal} ₽</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Файлы
+  const files = order.files || [];
+  const filesHtml = files.length ? `
+    <div class="aop-section">
+      <div class="aop-section-title"><i class="fas fa-paperclip"></i> Прикреплённые файлы (${files.length})</div>
+      <div class="aop-files-list">
+        ${files.map(f => `<div class="aop-file-row"><i class="fas fa-file"></i> <span>${f.name || f}</span></div>`).join('')}
+      </div>
+    </div>` : '';
+
+  const statusOptions = ORDER_STATUSES.map(s => {
+    const m = STATUS_META[s] || {};
+    return `<option value="${s}" ${s === order.status ? 'selected' : ''}>${m.icon || ''} ${s}</option>`;
+  }).join('');
+
+  card.style.setProperty('--status-color', sm.color);
+  card.style.setProperty('--status-bg', sm.bg);
+
+  card.innerHTML = `
+    <div class="aop-card-head" role="button" aria-expanded="false">
+      <div class="aop-card-head-inner">
+        <div class="aop-avatar" style="background:${avatarColor}">${initials || '?'}</div>
+        <div class="aop-card-left">
+          <div class="aop-card-client">${name}</div>
+          <div class="aop-card-num">${order.order_number} · <i class="far fa-clock"></i> ${date}</div>
+        </div>
+        <div class="aop-card-right">
+          <span class="aop-badge">${sm.icon} ${order.status}</span>
+          <div class="aop-card-total">${total} ₽</div>
+          <div class="aop-card-items-count">${items.length} ${items.length === 1 ? 'товар' : items.length < 5 ? 'товара' : 'товаров'}</div>
+        </div>
+        <i class="fas fa-chevron-down aop-chevron"></i>
+      </div>
+    </div>
+
+    <div class="aop-card-body">
+
+      <!-- ───── КЛИЕНТ ───── -->
+      <div class="aop-section aop-section--client">
+        <div class="aop-section-title"><i class="fas fa-user"></i> Клиент</div>
+        <div class="aop-client-grid">
+          <div class="aop-client-field">
+            <span class="aop-cf-label">Имя</span>
+            <span class="aop-cf-value">${name}</span>
+          </div>
+          <div class="aop-client-field">
+            <span class="aop-cf-label">Телефон</span>
+            <span class="aop-cf-value">
+              ${phone
+                ? `<a class="aop-link aop-link--phone" href="tel:${phone}">${phone}</a>
+                   <button class="aop-copy-btn" data-copy="${phone}" title="Скопировать"><i class="fas fa-copy"></i></button>`
+                : '<span class="aop-cf-empty">не указан</span>'}
+            </span>
+          </div>
+          <div class="aop-client-field">
+            <span class="aop-cf-label">Email</span>
+            <span class="aop-cf-value">
+              ${email
+                ? `<a class="aop-link" href="mailto:${email}">${email}</a>`
+                : '<span class="aop-cf-empty">не указан</span>'}
+            </span>
+          </div>
+          <div class="aop-client-field">
+            <span class="aop-cf-label">Связь</span>
+            <span class="aop-cf-value aop-cf-contact">
+              <span class="aop-method-tag" style="--mc:${cm.color}"><i class="${cm.icon}"></i> ${cm.label}</span>
+              ${order.contact_method_value
+                ? `<span class="aop-method-val">${order.contact_method_value}
+                     <button class="aop-copy-btn" data-copy="${order.contact_method_value}" title="Скопировать"><i class="fas fa-copy"></i></button>
+                   </span>`
+                : ''}
+            </span>
+          </div>
+          ${order.shipping_address ? `
+          <div class="aop-client-field aop-client-field--full">
+            <span class="aop-cf-label">Адрес доставки</span>
+            <span class="aop-cf-value">${order.shipping_address}</span>
+          </div>` : ''}
+        </div>
+      </div>
+
+      <!-- ───── СОСТАВ ЗАКАЗА ───── -->
+      <div class="aop-section">
+        <div class="aop-section-title"><i class="fas fa-box-open"></i> Состав заказа</div>
+        <div class="aop-items-list">
+          ${itemsHtml}
+        </div>
+        <div class="aop-items-total">
+          <span>Итого</span>
+          <strong>${total} ₽</strong>
+        </div>
+      </div>
+
+      <!-- ───── КОММЕНТАРИЙ КЛИЕНТА ───── -->
+      ${order.comment ? `
+      <div class="aop-section">
+        <div class="aop-section-title"><i class="fas fa-comment-dots"></i> Комментарий клиента</div>
+        <div class="aop-comment-block">${order.comment}</div>
+      </div>` : ''}
+
+      <!-- ───── ФАЙЛЫ ───── -->
+      ${filesHtml}
+
+      <!-- ───── УПРАВЛЕНИЕ ───── -->
+      <div class="aop-section aop-section--manage">
+        <div class="aop-section-title"><i class="fas fa-sliders-h"></i> Управление</div>
+        <div class="aop-manage-grid">
+          <div class="aop-edit-row">
+            <label class="aop-edit-label">Статус</label>
+            <select class="aop-status-select">${statusOptions}</select>
+          </div>
+          <div class="aop-edit-row aop-edit-row--notes">
+            <label class="aop-edit-label">Заметка менеджера</label>
+            <textarea class="aop-notes" placeholder="Заметки видны только вам…" rows="3">${order.admin_notes || ''}</textarea>
+          </div>
+        </div>
+        <div class="aop-manage-footer">
+          <div class="aop-order-meta">
+            ${order.created_at ? `<span><i class="far fa-calendar-alt"></i> Создан: ${date}</span>` : ''}
+          </div>
+          <button class="aop-save-btn"><i class="fas fa-save"></i> Сохранить</button>
+        </div>
+      </div>
+
+    </div>
+  `;
+
+  // Сворачивание/разворачивание
+  const head    = card.querySelector('.aop-card-head');
+  const chevron = card.querySelector('.aop-chevron');
+  head.addEventListener('click', e => {
+    if (e.target.closest('button')) return;
+    const open = card.classList.toggle('aop-card--open');
+    head.setAttribute('aria-expanded', open);
+    chevron.style.transform = open ? 'rotate(180deg)' : '';
+  });
+
+  // Кнопки копирования
+  card.querySelectorAll('.aop-copy-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const text = btn.dataset.copy;
+      navigator.clipboard?.writeText(text).then(() => {
+        btn.innerHTML = '<i class="fas fa-check"></i>';
+        aopToast('Скопировано: ' + text);
+        setTimeout(() => { btn.innerHTML = '<i class="fas fa-copy"></i>'; }, 1800);
+      });
+    });
+  });
+
+  // Сохранить
+  const saveBtn = card.querySelector('.aop-save-btn');
+  saveBtn.addEventListener('click', async e => {
+    e.stopPropagation();
+    const newStatus = card.querySelector('.aop-status-select').value;
+    const notes     = card.querySelector('.aop-notes').value;
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Сохраняю…';
+    try {
+      const res = await fetch('/api/update-order.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Key': ORDERS_ADMIN_KEY },
+        body: JSON.stringify({ order_number: order.order_number, status: newStatus, admin_notes: notes })
+      });
+      const result = await res.json();
+      if (result.success) {
+        const nm = STATUS_META[newStatus] || { color:'#999', bg:'rgba(150,150,150,.1)', icon:'⚪' };
+        card.querySelector('.aop-badge').innerHTML = `${nm.icon} ${newStatus}`;
+        card.style.setProperty('--status-color', nm.color);
+        card.style.setProperty('--status-bg', nm.bg);
+        order.status = newStatus;
+        saveBtn.innerHTML = '<i class="fas fa-check"></i> Сохранено';
+        saveBtn.classList.add('aop-save-btn--ok');
+        aopToast('Статус обновлён → ' + newStatus);
+        setTimeout(() => {
+          saveBtn.innerHTML = '<i class="fas fa-save"></i> Сохранить';
+          saveBtn.classList.remove('aop-save-btn--ok');
+          saveBtn.disabled = false;
+        }, 2200);
+      } else {
+        saveBtn.innerHTML = '<i class="fas fa-times"></i> Ошибка';
+        aopToast('Не удалось сохранить', 'error');
+        setTimeout(() => { saveBtn.innerHTML = '<i class="fas fa-save"></i> Сохранить'; saveBtn.disabled = false; }, 2000);
+      }
+    } catch {
+      saveBtn.innerHTML = '<i class="fas fa-times"></i> Ошибка';
+      aopToast('Сервер недоступен', 'error');
+      setTimeout(() => { saveBtn.innerHTML = '<i class="fas fa-save"></i> Сохранить'; saveBtn.disabled = false; }, 2000);
+    }
+  });
+
+  return card;
+}
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+function injectOrdersPanelStyles() {
+  if (document.getElementById('aop-styles')) return;
+  const s = document.createElement('style');
+  s.id = 'aop-styles';
+  s.textContent = `
+    /* === ПАНЕЛЬ === */
+    #adminOrdersPanel { position:fixed; inset:0; z-index:9999; pointer-events:none; font-family:inherit; }
+    #adminOrdersPanel.aop-open { pointer-events:auto; }
+
+    .aop-overlay {
+      position:absolute; inset:0;
+      background:rgba(0,0,0,0); backdrop-filter:blur(0);
+      transition:background .35s, backdrop-filter .35s;
+    }
+    .aop-open .aop-overlay { background:rgba(0,0,0,.4); backdrop-filter:blur(3px); }
+
+    .aop-drawer {
+      position:absolute; top:0; right:0; width:min(700px,100vw); height:100%;
+      background:var(--bg-primary,#fff); display:flex; flex-direction:column;
+      transform:translateX(100%); transition:transform .4s cubic-bezier(.22,1,.36,1);
+      box-shadow:-8px 0 40px rgba(0,0,0,.15);
+    }
+    .aop-open .aop-drawer { transform:none; }
+
+    /* === ШАПКА === */
+    .aop-header {
+      background:linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color:#fff; padding:20px 20px 0; flex-shrink:0;
+    }
+    .aop-header-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+    .aop-title { display:flex; align-items:center; gap:12px; }
+    .aop-title-icon {
+      width:42px; height:42px; border-radius:12px;
+      background:linear-gradient(135deg,#4a90e2,#7b68ee);
+      display:flex; align-items:center; justify-content:center;
+      font-size:18px; box-shadow:0 4px 12px rgba(74,144,226,.4);
+    }
+    .aop-title-text { font-size:20px; font-weight:700; line-height:1.2; }
+    .aop-title-sub { font-size:11px; color:rgba(255,255,255,.5); margin-top:2px; }
+    .aop-header-btns { display:flex; gap:8px; }
+    .aop-refresh, .aop-close {
+      width:36px; height:36px; border:1px solid rgba(255,255,255,.15); border-radius:10px;
+      background:rgba(255,255,255,.08); color:#fff; font-size:14px; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      transition:background .2s, transform .2s;
+    }
+    .aop-refresh:hover { background:rgba(255,255,255,.18); transform:rotate(45deg); }
+    .aop-close:hover { background:rgba(224,80,80,.4); }
+
+    /* === СТАТИСТИКА === */
+    .aop-stats {
+      display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:18px;
+    }
+    .aop-stat {
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);
+      border-radius:12px; padding:10px 12px; text-align:center;
+      transition:background .2s;
+    }
+    .aop-stat:hover { background:rgba(255,255,255,.1); }
+    .aop-stat-val { display:block; font-size:22px; font-weight:700; line-height:1; }
+    .aop-stat-lbl { display:block; font-size:10px; color:rgba(255,255,255,.5); margin-top:4px; text-transform:uppercase; letter-spacing:.5px; }
+    .aop-stat--new .aop-stat-val { color:#f0a500; }
+    .aop-stat--process .aop-stat-val { color:#7b68ee; }
+    .aop-stat--revenue .aop-stat-val { color:#4caf50; font-size:14px; }
+
+    /* === КОНТРОЛЫ === */
+    .aop-controls { padding-bottom:16px; display:flex; flex-direction:column; gap:10px; }
+    .aop-search-wrap {
+      position:relative; display:flex; align-items:center;
+    }
+    .aop-search-icon {
+      position:absolute; left:12px; color:rgba(255,255,255,.4); font-size:13px; pointer-events:none;
+    }
+    .aop-search {
+      width:100%; padding:9px 36px 9px 36px;
+      background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+      border-radius:10px; color:#fff; font-size:13px; outline:none;
+      transition:background .2s, border-color .2s;
+    }
+    .aop-search::placeholder { color:rgba(255,255,255,.35); }
+    .aop-search:focus { background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.3); }
+    .aop-search-clear {
+      position:absolute; right:10px; width:22px; height:22px;
+      background:rgba(255,255,255,.15); border:none; border-radius:50%;
+      color:#fff; font-size:10px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    }
+
+    .aop-filter-chips { display:flex; gap:6px; flex-wrap:wrap; }
+    .aop-chip {
+      padding:5px 12px; border-radius:20px; font-size:12px; font-weight:500; cursor:pointer;
+      background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+      color:rgba(255,255,255,.7); transition:all .2s; white-space:nowrap;
+    }
+    .aop-chip:hover { background:rgba(255,255,255,.14); color:#fff; }
+    .aop-chip--active {
+      background:var(--chip-color, rgba(74,144,226,.8));
+      border-color:transparent; color:#fff;
+      box-shadow:0 2px 8px rgba(0,0,0,.3);
+    }
+
+    /* === ТЕЛО === */
+    .aop-body {
+      flex:1; overflow-y:auto; padding:16px;
+      display:flex; flex-direction:column; gap:10px;
+      scrollbar-width:thin; scrollbar-color:rgba(0,0,0,.15) transparent;
+    }
+    .aop-body::-webkit-scrollbar { width:5px; }
+    .aop-body::-webkit-scrollbar-thumb { background:rgba(0,0,0,.15); border-radius:4px; }
+
+    /* === СКЕЛЕТОН === */
+    .aop-loading { display:flex; flex-direction:column; gap:10px; padding:4px 0; }
+    .aop-skeleton {
+      height:80px; border-radius:14px; background:linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%);
+      background-size:200% 100%; animation:aop-shimmer 1.4s infinite;
+    }
+    .aop-skeleton--sm { height:56px; }
+    @keyframes aop-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+    /* === ПУСТО === */
+    .aop-empty {
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:10px; padding:60px 20px; text-align:center;
+    }
+    .aop-empty-icon { font-size:52px; animation:aop-float 3s ease-in-out infinite; }
+    @keyframes aop-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    .aop-empty-title { font-size:16px; font-weight:600; color:#555; }
+    .aop-empty-sub { font-size:13px; color:#aaa; max-width:220px; }
+    .aop-error { padding:16px; color:#e05050; font-size:13px; display:flex; align-items:center; gap:8px; }
+
+    /* === КАРТОЧКИ === */
+    @keyframes aop-card-in {
+      from { opacity:0; transform:translateY(12px) scale(.98); }
+      to   { opacity:1; transform:none; }
+    }
+    .aop-card--enter { animation:aop-card-in .3s both; }
+    .aop-card {
+      border-radius:16px; overflow:hidden;
+      border:1px solid var(--border-color,#e8e8e8);
+      background:var(--bg-primary,#fff);
+      transition:box-shadow .25s, transform .2s;
+      border-left:4px solid var(--status-color,#ccc);
+    }
+    .aop-card:hover { box-shadow:0 8px 28px rgba(0,0,0,.1); transform:translateY(-1px); }
+
+    /* Шапка карточки */
+    .aop-card-head {
+      cursor:pointer; user-select:none;
+      background:var(--status-bg,rgba(200,200,200,.06));
+      padding:14px 16px;
+    }
+    .aop-card-head-inner { display:flex; align-items:center; gap:12px; }
+
+    /* Аватар */
+    .aop-avatar {
+      width:42px; height:42px; border-radius:50%; flex-shrink:0;
+      display:flex; align-items:center; justify-content:center;
+      font-size:15px; font-weight:800; color:#fff; letter-spacing:-.5px;
+      box-shadow:0 2px 8px rgba(0,0,0,.2);
+    }
+
+    .aop-card-left { flex:1; min-width:0; }
+    .aop-card-client { font-size:15px; font-weight:700; color:var(--text-primary,#1a1a1a); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .aop-card-num { font-size:11px; color:#aaa; margin-top:2px; display:flex; align-items:center; gap:4px; }
+    .aop-card-num i { font-size:10px; }
+
+    .aop-card-right { display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0; }
+    .aop-badge {
+      padding:4px 11px; border-radius:20px; font-size:11px; font-weight:700;
+      background:var(--status-color,#999); color:#fff; white-space:nowrap;
+      box-shadow:0 2px 6px rgba(0,0,0,.15);
+    }
+    .aop-card-total { font-size:16px; font-weight:800; color:var(--text-primary,#1a1a1a); }
+    .aop-card-items-count { font-size:11px; color:#aaa; }
+    .aop-chevron { color:#bbb; font-size:12px; margin-left:2px; transition:transform .3s cubic-bezier(.4,0,.2,1); flex-shrink:0; }
+
+    /* Тело карточки */
+    .aop-card-body {
+      display:none; flex-direction:column; gap:0;
+      border-top:1px solid var(--border-color,#f0f0f0);
+    }
+    .aop-card--open .aop-card-body { display:flex; }
+
+    /* Секции */
+    .aop-section {
+      padding:16px 18px;
+      border-bottom:1px solid var(--border-color,#f0f0f0);
+    }
+    .aop-section:last-child { border-bottom:none; }
+    .aop-section-title {
+      font-size:11px; font-weight:700; text-transform:uppercase;
+      letter-spacing:.8px; color:#bbb; margin-bottom:12px;
+      display:flex; align-items:center; gap:6px;
+    }
+    .aop-section-title i { color:var(--status-color,#aaa); font-size:11px; }
+
+    /* Блок клиента */
+    .aop-section--client { background:rgba(0,0,0,.015); }
+    .aop-client-grid {
+      display:grid; grid-template-columns:1fr 1fr; gap:10px 20px;
+    }
+    .aop-client-field { display:flex; flex-direction:column; gap:3px; }
+    .aop-client-field--full { grid-column:1/-1; }
+    .aop-cf-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:#bbb; }
+    .aop-cf-value { font-size:13px; font-weight:500; color:var(--text-primary,#222); display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .aop-cf-empty { color:#ccc; font-style:italic; font-weight:400; }
+    .aop-cf-contact { flex-wrap:wrap; gap:6px; }
+
+    .aop-link { color:var(--status-color,#4a90e2); text-decoration:none; font-weight:600; }
+    .aop-link:hover { text-decoration:underline; }
+    .aop-link--phone { color:#10b981; }
+
+    .aop-copy-btn {
+      width:22px; height:22px; border-radius:6px; border:1px solid rgba(0,0,0,.1);
+      background:rgba(0,0,0,.04); color:#888; font-size:11px; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+      transition:background .15s, color .15s;
+    }
+    .aop-copy-btn:hover { background:rgba(74,144,226,.12); color:#4a90e2; border-color:#4a90e2; }
+
+    .aop-method-tag {
+      display:inline-flex; align-items:center; gap:5px;
+      padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;
+      background:rgba(0,0,0,.05); color:var(--mc,#444);
+      border:1px solid rgba(0,0,0,.08);
+    }
+    .aop-method-tag i { color:var(--mc,#444); }
+    .aop-method-val { font-size:13px; color:var(--text-primary,#222); display:flex; align-items:center; gap:5px; }
+
+    /* Список товаров */
+    .aop-items-list { display:flex; flex-direction:column; gap:0; }
+    .aop-item {
+      display:flex; align-items:center; gap:12px; padding:10px 0;
+      border-bottom:1px solid var(--border-color,#f5f5f5);
+    }
+    .aop-item:last-child { border-bottom:none; padding-bottom:0; }
+    .aop-item-num {
+      width:20px; height:20px; border-radius:50%; background:rgba(0,0,0,.06);
+      display:flex; align-items:center; justify-content:center;
+      font-size:10px; font-weight:700; color:#aaa; flex-shrink:0;
+    }
+    .aop-item-thumb { flex-shrink:0; }
+    .aop-item-img {
+      width:52px; height:52px; border-radius:10px; object-fit:cover;
+      background:#f0f0f0; display:block;
+    }
+    .aop-item-img--ph {
+      display:flex; align-items:center; justify-content:center; color:#ddd; font-size:18px;
+    }
+    .aop-item-info { flex:1; min-width:0; }
+    .aop-item-title { font-size:13px; font-weight:600; color:var(--text-primary,#222); line-height:1.3; margin-bottom:4px; }
+    .aop-item-meta { display:flex; flex-wrap:wrap; gap:6px; }
+    .aop-item-sku, .aop-item-cat, .aop-item-pid {
+      font-size:11px; color:#aaa; display:flex; align-items:center; gap:3px;
+    }
+    .aop-item-sku { font-family:monospace; }
+    .aop-item-sku i, .aop-item-cat i { font-size:10px; }
+    .aop-item-right { text-align:right; flex-shrink:0; }
+    .aop-item-qty-price { font-size:11px; color:#aaa; white-space:nowrap; }
+    .aop-item-price { font-size:14px; font-weight:700; color:var(--text-primary,#222); white-space:nowrap; }
+
+    .aop-items-total {
+      display:flex; justify-content:space-between; align-items:center;
+      margin-top:12px; padding-top:10px; border-top:2px solid var(--border-color,#eee);
+      font-size:14px; color:#666;
+    }
+    .aop-items-total strong { font-size:18px; font-weight:800; color:var(--text-primary,#1a1a1a); }
+
+    /* Комментарий */
+    .aop-comment-block {
+      background:#fffbeb; border-radius:10px; padding:12px 14px;
+      font-size:13px; color:#78350f; line-height:1.5;
+      border-left:3px solid #f59e0b;
+    }
+
+    /* Файлы */
+    .aop-files-list { display:flex; flex-direction:column; gap:5px; }
+    .aop-file-row {
+      display:flex; align-items:center; gap:8px; font-size:12px; color:#666;
+      background:#f8f8f8; border-radius:7px; padding:6px 10px;
+    }
+    .aop-file-row i { color:#aaa; }
+
+    /* Управление */
+    .aop-section--manage { background:var(--bg-secondary,#fafafa); }
+    .aop-manage-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+    .aop-edit-row--notes { grid-column:1/-1; }
+    .aop-edit-row { display:flex; flex-direction:column; gap:5px; }
+    .aop-edit-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:#bbb; }
+    .aop-status-select {
+      padding:9px 12px; border:1.5px solid var(--border-color,#ddd); border-radius:10px;
+      font-size:13px; font-weight:600; background:var(--bg-primary,#fff); color:inherit;
+      cursor:pointer; appearance:none; outline:none; transition:border-color .2s;
+    }
+    .aop-status-select:focus { border-color:var(--status-color,#4a90e2); box-shadow:0 0 0 3px rgba(74,144,226,.12); }
+    .aop-notes {
+      padding:9px 12px; border:1.5px solid var(--border-color,#ddd); border-radius:10px;
+      font-size:13px; resize:vertical; min-height:68px;
+      background:var(--bg-primary,#fff); color:inherit;
+      outline:none; transition:border-color .2s; font-family:inherit; line-height:1.5;
+    }
+    .aop-notes:focus { border-color:#4a90e2; box-shadow:0 0 0 3px rgba(74,144,226,.12); }
+
+    .aop-manage-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .aop-order-meta { font-size:11px; color:#bbb; display:flex; flex-direction:column; gap:3px; }
+    .aop-order-meta span { display:flex; align-items:center; gap:5px; }
+
+    .aop-save-btn {
+      padding:10px 22px;
+      background:linear-gradient(135deg,#4a90e2,#7b68ee);
+      color:#fff; border:none; border-radius:11px; font-size:13px; font-weight:700;
+      cursor:pointer; display:flex; align-items:center; gap:7px;
+      transition:opacity .2s, transform .15s, background .3s;
+      box-shadow:0 4px 12px rgba(74,144,226,.35);
+    }
+    .aop-save-btn:hover { opacity:.9; transform:translateY(-1px); }
+    .aop-save-btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+    .aop-save-btn--ok { background:linear-gradient(135deg,#10b981,#059669) !important; box-shadow:0 4px 12px rgba(16,185,129,.35) !important; }
+
+    /* === ТОСТ === */
+    .aop-toast {
+      position:absolute; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+      background:#222; color:#fff; padding:10px 20px; border-radius:24px;
+      font-size:13px; font-weight:500; display:flex; align-items:center; gap:8px;
+      opacity:0; transition:opacity .3s, transform .3s; pointer-events:none; white-space:nowrap;
+      box-shadow:0 4px 16px rgba(0,0,0,.3); z-index:2;
+    }
+    .aop-toast--show { opacity:1; transform:translateX(-50%) translateY(0); }
+    .aop-toast--success i { color:#4caf50; }
+    .aop-toast--error i { color:#e05050; }
+
+    @media(max-width:520px) {
+      .aop-drawer { width:100vw; }
+      .aop-stats { grid-template-columns:repeat(2,1fr); }
+      .aop-card-head-inner { flex-wrap:wrap; }
+      .aop-card-right { flex-direction:row; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+      .aop-client-grid { grid-template-columns:1fr; }
+      .aop-manage-grid { grid-template-columns:1fr; }
+      .aop-item-img { width:40px; height:40px; }
+    }
+  `;
+  document.head.appendChild(s);
+}
+
+// Бейдж новых заказов на кнопке
+async function refreshOrdersBadge() {
+  const btn = document.getElementById('ordersAdminButton');
+  if (!btn) return;
+  try {
+    const res = await fetch('/api/get-orders.php?key=' + encodeURIComponent(ORDERS_ADMIN_KEY));
+    const data = await res.json();
+    if (!data.success) return;
+    const newCount = (data.orders || []).filter(o => o.status === 'Новый').length;
+    let badge = btn.querySelector('.aob-badge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'aob-badge';
+      btn.appendChild(badge);
+    }
+    if (newCount > 0) {
+      badge.textContent = newCount > 99 ? '99+' : newCount;
+      badge.style.display = 'inline-flex';
+    } else {
+      badge.style.display = 'none';
+    }
+  } catch {}
+}
+
+function injectOrdersBadgeStyles() {
+  if (document.getElementById('aob-badge-style')) return;
+  const s = document.createElement('style');
+  s.id = 'aob-badge-style';
+  s.textContent = `
+    #ordersAdminButton { position: relative; }
+    .aob-badge {
+      position: absolute; top: -6px; right: -6px;
+      background: #e53e3e; color: #fff;
+      font-size: 10px; font-weight: 800;
+      min-width: 18px; height: 18px; padding: 0 4px;
+      border-radius: 9px; border: 2px solid #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      line-height: 1; animation: aob-pulse 2s infinite;
+      box-shadow: 0 2px 6px rgba(229,62,62,.5);
+    }
+    @keyframes aob-pulse {
+      0%,100% { box-shadow: 0 2px 6px rgba(229,62,62,.5); }
+      50%      { box-shadow: 0 2px 14px rgba(229,62,62,.8); }
+    }
+  `;
+  document.head.appendChild(s);
+}
+
+// Инициализация кнопки заказов
+function initOrdersButton() {
+  const btn = document.getElementById('ordersAdminButton');
+  if (btn) {
+    btn.addEventListener('click', openOrdersPanel);
+    injectOrdersBadgeStyles();
+    refreshOrdersBadge();
+    setInterval(refreshOrdersBadge, 60000);
+  }
+}
+
+window.openOrdersPanel = openOrdersPanel;
+document.addEventListener('DOMContentLoaded', initOrdersButton);
 

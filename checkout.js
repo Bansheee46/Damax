@@ -378,7 +378,6 @@ const checkoutModule = (function() {
         // Проверяем высоту контента
         const modalContent = scrollContainer.querySelector('.checkout-modal__content');
         if (modalContent) {
-          console.log('Content height:', modalContent.scrollHeight, 'Container height:', scrollContainer.clientHeight);
           
           // Если контент меньше высоты контейнера, скрываем индикаторы прокрутки
           if (modalContent.scrollHeight <= scrollContainer.clientHeight) {
@@ -569,7 +568,6 @@ const checkoutModule = (function() {
       // Добавляем обработчик прокрутки на само модальное окно
       checkoutModal.addEventListener('scroll', (e) => {
         // Просто проверяем, скроллится ли модальное окно
-        console.log('Modal scroll event');
       });
       
       // Добавляем обработчик клика для поддержки прокрутки на мобильных устройствах
@@ -813,7 +811,7 @@ const checkoutModule = (function() {
   }
   
   // Обработка отправки формы
-  function handleFormSubmit(event) {
+  async function handleFormSubmit(event) {
     event.preventDefault();
     
     // Дополнительная проверка авторизации при отправке формы
@@ -840,14 +838,14 @@ const checkoutModule = (function() {
       adminProcessed: false
     };
     
-    // Сохраняем заказ
-    saveOrder(orderData);
+    // Сохраняем заказ (локально + в облаке)
+    const savedOrder = await saveOrder(orderData);
     
     // Очищаем корзину
     clearCart();
     
     // Показываем подтверждение заказа
-    showOrderConfirmation(orderData);
+    showOrderConfirmation(savedOrder || orderData);
   }
   
   // Генерация номера заказа
@@ -861,7 +859,7 @@ const checkoutModule = (function() {
   }
   
   // Сохранение заказа
-  function saveOrder(order) {
+  async function saveOrder(order) {
     // Получаем существующие заказы из localStorage
     const existingOrders = JSON.parse(localStorage.getItem('adminOrders') || '[]');
     
@@ -902,7 +900,7 @@ const checkoutModule = (function() {
     clientOrders.push(order);
     localStorage.setItem('orders', JSON.stringify(clientOrders));
     
-    // Отправляем заказ на сервер через API
+    // Отправляем заказ на сервер через API (обновление stock делается там же)
     sendOrderToServer(adminOrder);
     
     return adminOrder;
@@ -911,114 +909,51 @@ const checkoutModule = (function() {
   // Функция для отправки заказа на сервер
   async function sendOrderToServer(order) {
     try {
-      // Подготавливаем данные для отправки в формате, ожидаемом сервером
       const serverOrderData = {
+        order_number: order.orderNumber,
         customer_name: order.user.name || order.user.fullName || '',
         customer_email: order.user.email || '',
         customer_phone: order.user.phone || '',
         shipping_address: order.user.address || '',
         items: order.items.map(item => ({
-          product_id: item.id,
+          product_id: String(item.id),
+          title: item.title || '',
           quantity: item.quantity,
           price: item.price
         })),
         total_amount: order.totalPrice,
-        order_number: order.orderNumber,
-        status: 'new',
+        status: 'Новый',
         comment: order.comment || '',
         contact_method: order.contactMethod,
-        // Добавляем данные о контрагенте, если они есть
+        user: order.user,
         counterparty_data: order.user.counterpartyData || null
       };
-      
-      console.log('Отправка заказа на сервер:', serverOrderData);
-      
-      // Добавляем отладочную информацию
-      const apiUrl = '/api/orders';
-      console.log('URL запроса:', apiUrl);
-      console.log('Метод запроса:', 'POST');
-      console.log('Заголовки запроса:', {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Origin': window.location.origin,
-        'Access-Control-Request-Method': 'POST'
-      });
-      console.log('Тело запроса (JSON):', JSON.stringify(serverOrderData, null, 2));
-      
-      // Сначала отправляем preflight запрос для проверки CORS
-      const preflightResponse = await fetch(apiUrl, {
-        method: 'OPTIONS',
-        headers: {
-          'Origin': window.location.origin,
-          'Access-Control-Request-Method': 'POST',
-          'Access-Control-Request-Headers': 'Content-Type, Accept'
-        }
-      });
-      
-      console.log('Preflight ответ:', preflightResponse.status, preflightResponse.statusText);
-      console.log('Preflight заголовки:', Object.fromEntries([...preflightResponse.headers.entries()]));
-      
-      // Отправляем запрос на сервер напрямую, минуя прокси
-      const response = await fetch(apiUrl, {
+
+      const response = await fetch('/api/orders.php', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Origin': window.location.origin
-        },
-        mode: 'cors',
-        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(serverOrderData)
       });
-      
-      // Добавляем отладочную информацию о полученном ответе
-      console.log('Статус ответа:', response.status, response.statusText);
-      console.log('Заголовки ответа:', Object.fromEntries([...response.headers.entries()]));
-      
-      // Проверяем статус ответа перед обработкой JSON
+
       if (!response.ok) {
-        console.error('Ошибка при отправке заказа на сервер:', response.status, response.statusText);
-        // Показываем уведомление о локальном сохранении
-        showLocalStorageNotification();
-        return;
-      }
-      
-      // Проверяем, есть ли содержимое в ответе
-      const text = await response.text();
-      console.log('Текст ответа:', text);
-      
-      if (!text) {
-        console.error('Пустой ответ от сервера');
-        // Показываем уведомление о локальном сохранении
-        showLocalStorageNotification();
-        return;
-      }
-      
-      // Преобразуем текст в JSON
-      const result = JSON.parse(text);
-      
-      if (!result.success) {
-        console.error('Ошибка при отправке заказа на сервер:', result.message);
-        // Показываем уведомление о локальном сохранении
-        showLocalStorageNotification();
-      } else {
-        console.log('Заказ успешно отправлен на сервер:', result);
-        // Обновляем номер заказа, если сервер вернул новый
-        if (result.order_number && result.order_number !== order.orderNumber) {
-          order.orderNumber = result.order_number;
-          // Обновляем заказ в localStorage
-          updateOrderInLocalStorage(order);
-        }
-        
-        // Добавляем заказ в профиль пользователя для отображения в "Мои заказы"
         saveOrderToUserProfile(order);
+        return;
       }
+
+      const result = await response.json();
+      if (result.success) {
+        if (result.stock_updates && result.stock_updates.length) {
+          // Обновляем stock в localStorage, чтобы UI сразу отразил изменение
+          const products = JSON.parse(localStorage.getItem('products') || '[]');
+          result.stock_updates.forEach(upd => {
+            const p = products.find(pr => String(pr.id) === String(upd.id));
+            if (p) p.stock = upd.new;
+          });
+          localStorage.setItem('products', JSON.stringify(products));
+        }
+      }
+      saveOrderToUserProfile(order);
     } catch (error) {
-      console.error('Ошибка при отправке заказа на сервер:', error);
-      // Показываем уведомление о локальном сохранении
-      showLocalStorageNotification();
-      
-      // Даже при ошибке сохраняем заказ в профиле пользователя
       saveOrderToUserProfile(order);
     }
   }
@@ -1029,7 +964,6 @@ const checkoutModule = (function() {
       // Получаем текущего пользователя
       const userData = JSON.parse(localStorage.getItem('userData') || '{}');
       if (!userData.email) {
-        console.log('Пользователь не авторизован, заказ не будет сохранен в профиле');
         return;
       }
       
@@ -1038,7 +972,6 @@ const checkoutModule = (function() {
       const userIndex = registeredUsers.findIndex(user => user.email === userData.email);
       
       if (userIndex === -1) {
-        console.log('Пользователь не найден в списке зарегистрированных пользователей');
         return;
       }
       
@@ -1099,7 +1032,6 @@ const checkoutModule = (function() {
       // Сохраняем обновленную историю заказов
       localStorage.setItem('orderHistory', JSON.stringify(orderHistory));
       
-      console.log('Заказ успешно сохранен в профиле пользователя:', profileOrder);
     } catch (error) {
       console.error('Ошибка при сохранении заказа в профиле пользователя:', error);
     }
@@ -1117,7 +1049,6 @@ const checkoutModule = (function() {
       });
     } else {
       // Если функции нет, просто выводим в консоль
-      console.log('Заказ сохранен локально, но не отправлен на сервер');
     }
   }
   

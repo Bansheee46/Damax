@@ -5,68 +5,119 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Damax</title>
     <style>
-        body {
+        html, body {
+            margin: 0;
+            padding: 0;
             font-family: 'Arial', sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+
+        #manual-selection {
+            display: none;
+            max-width: 600px;
+            margin: 4rem auto;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            background: #ffffff;
+            text-align: center;
+        }
+
+        .manual-redirect body {
+            min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
-            margin: 0;
-            background-color: #f8f9fa;
-            color: #333;
-            flex-direction: column;
+            padding: 1rem;
         }
-        .loading {
-            text-align: center;
+
+        .manual-redirect #manual-selection {
+            display: block;
+        }
+
+        .version-options {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 1rem 0;
+        }
+
+        .version-link {
+            display: inline-block;
+            padding: 12px 24px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .version-link.desktop {
+            background-color: #BCB88A;
+        }
+
+        .version-link.mobile {
+            background-color: #C9897B;
+        }
+
+        .manual-redirect small {
+            display: block;
+            margin-top: 2rem;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        noscript {
+            display: block;
+            max-width: 480px;
+            margin: 4rem auto;
             padding: 2rem;
-        }
-        .spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #BCB88A;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 1rem;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            border-radius: 10px;
+            background: #ffffff;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
         }
     </style>
-</head>
-<body>
-    <div class="loading">
-        <div class="spinner"></div>
-        <p>Перенаправление на Damax...</p>
-    </div>
-
     <script>
-        // Быстрый редирект на desktop версию
-        (function() {
-            // Проверяем, нужно ли отключить автопереход
-            if (localStorage.getItem('DISABLE_AUTO_REDIRECT') === '1') {
-                // Показываем выбор версий
-                document.body.innerHTML = `
-                    <div style="text-align: center; padding: 2rem; border-radius: 10px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); background: white; max-width: 600px;">
-                        <h1 style="color: #BCB88A; margin-bottom: 1rem;">Добро пожаловать в Damax</h1>
-                        <p>Выберите версию сайта для просмотра:</p>
-                        <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin: 1rem 0;">
-                            <a href="desktop.html" style="padding: 12px 24px; border: none; border-radius: 6px; text-decoration: none; font-weight: bold; background-color: #BCB88A; color: white;">Десктопная версия</a>
-                            <a href="mobile.html" style="padding: 12px 24px; border: none; border-radius: 6px; text-decoration: none; font-weight: bold; background-color: #C9897B; color: white;">Мобильная версия</a>
-                        </div>
-                        <p style="margin-top: 2rem; font-size: 0.9em; color: #666;">Сайт работает в онлайн-режиме</p>
-                    </div>
-                `;
-                return;
-            }
-            
-            // Быстрый редирект на desktop версию
-            setTimeout(() => {
-                window.location.href = 'desktop.html';
-            }, 100);
+        // Migrate localStorage preference to a cookie so .htaccess can read it
+        // and perform a zero-JS server-side redirect on future visits.
+        (function () {
+            try {
+                var disableKey = 'DISABLE_AUTO_REDIRECT';
+                if (window.localStorage.getItem(disableKey) === '1') {
+                    document.documentElement.classList.add('manual-redirect');
+                    return;
+                }
+                var preferred = window.localStorage.getItem('preferredVersion');
+                if (preferred === 'mobile' || preferred === 'desktop') {
+                    // Write preference as a cookie (1 year) so .htaccess can redirect next time
+                    document.cookie = 'preferredVersion=' + preferred + '; path=/; max-age=31536000; SameSite=Lax';
+                    window.location.replace('/' + preferred);
+                }
+            } catch (e) {}
+            // If we reach here server-side redirect already handled it or JS is unavailable
         })();
     </script>
-
+</head>
+<body>
+    <div id="manual-selection">
+        <h1 style="color: #BCB88A; margin-bottom: 1rem;">Добро пожаловать в Damax</h1>
+        <p>Выберите версию сайта для просмотра:</p>
+        <div class="version-options">
+            <a class="version-link desktop" href="/desktop">Десктопная версия</a>
+            <a class="version-link mobile" href="/mobile">Мобильная версия</a>
+        </div>
+        <small>Сайт работает в онлайн-режиме</small>
+    </div>
+    <noscript>
+        <h2>Не удалось выполнить автоматическое перенаправление</h2>
+        <p>Похоже, в вашем браузере отключён JavaScript. Выберите подходящую версию сайта:</p>
+        <div class="version-options" style="margin-top:1.5rem;">
+            <a class="version-link desktop" href="/desktop">Десктопная версия</a>
+            <a class="version-link mobile" href="/mobile">Мобильная версия</a>
+        </div>
+    </noscript>
+    <script src="console-brand.js"></script>
 </body>
 </html>

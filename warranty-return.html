@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Гарантия и возврат — Damax</title>
-    <script src="local-data.js"></script>
+  <script src="local-data.js?v=9"></script>
     <script src="api-client.js"></script>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80' font-family='Cinzel'>D</text></svg>" type="image/svg+xml">
     <link rel="stylesheet" href="desktop-styles.css">
     <link rel="stylesheet" href="desktop-styles-fixed.css">
     <link rel="stylesheet" href="dark-theme-improved.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@400;700&family=Dancing+Script:wght@400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/fonts/fonts.css">
     <style>
         .warranty-return {
             max-width: 1200px;
@@ -235,8 +235,8 @@
                         Мы предоставляем гарантию на все товары в соответствии с законодательством РФ:
                     </p>
                     <ul class="warranty-return__list">
-                        <li class="warranty-return__list-item">Гарантийный срок на технику - 12 месяцев</li>
-                        <li class="warranty-return__list-item">Гарантия на аксессуары - 6 месяцев</li>
+                        <li class="warranty-return__list-item">Гарантийный срок на технику - <span id="warranty_tech_months">12</span> месяцев</li>
+                        <li class="warranty-return__list-item">Гарантия на аксессуары - <span id="warranty_accessories_months">6</span> месяцев</li>
                         <li class="warranty-return__list-item">Расширенная гарантия доступна при покупке</li>
                         <li class="warranty-return__list-item">Бесплатное сервисное обслуживание</li>
                     </ul>
@@ -252,7 +252,7 @@
                     </p>
                     <ul class="warranty-return__list">
                         <li class="warranty-return__list-item">Бесплатный ремонт в течение гарантийного срока</li>
-                        <li class="warranty-return__list-item">Срок ремонта - не более 45 дней</li>
+                        <li class="warranty-return__list-item">Срок ремонта - не более <span id="repair_max_days">45</span> дней</li>
                         <li class="warranty-return__list-item">Предоставление аналогичного товара на время ремонта</li>
                         <li class="warranty-return__list-item">Компенсация расходов на доставку в сервисный центр</li>
                     </ul>
@@ -291,7 +291,7 @@
                         <li class="warranty-return__list-item">Товар должен быть в оригинальной упаковке</li>
                         <li class="warranty-return__list-item">Сохранены все документы и чеки</li>
                         <li class="warranty-return__list-item">Отсутствуют следы использования</li>
-                        <li class="warranty-return__list-item">Срок возврата - 14 дней с момента получения</li>
+                        <li class="warranty-return__list-item">Срок возврата - <span id="return_period_days">14</span> дней с момента получения</li>
                     </ul>
                 </div>
 
@@ -305,7 +305,7 @@
                     </p>
                     <ul class="warranty-return__list">
                         <li class="warranty-return__list-item">Письменная претензия в течение гарантийного срока</li>
-                        <li class="warranty-return__list-item">Срок рассмотрения - 10 рабочих дней</li>
+                        <li class="warranty-return__list-item">Срок рассмотрения - <span id="warranty_claim_review_days">10</span> рабочих дней</li>
                         <li class="warranty-return__list-item">Право на проведение экспертизы</li>
                         <li class="warranty-return__list-item">Возможность привлечения независимых экспертов</li>
                     </ul>
@@ -321,7 +321,7 @@
                     </p>
                     <ul class="warranty-return__list">
                         <li class="warranty-return__list-item">Экспертиза проводится за счет продавца</li>
-                        <li class="warranty-return__list-item">Срок проведения - не более 20 рабочих дней</li>
+                        <li class="warranty-return__list-item">Срок проведения - не более <span id="expertise_days">20</span> рабочих дней</li>
                         <li class="warranty-return__list-item">Право присутствия при проведении экспертизы</li>
                         <li class="warranty-return__list-item">Возможность оспаривания результатов</li>
                     </ul>
@@ -380,40 +380,79 @@
             once: true
         });
         
-        // Загружаем настройки компании
+        // Загружаем настройки компании лениво с сервера (fallback localStorage)
         document.addEventListener('DOMContentLoaded', async function() {
             try {
-                const response = await fetch('/api/settings');
-                if (response.ok) {
-                    const settings = await response.json();
-                    
-                    // Обновляем данные на странице
-                    if (settings.company_name) {
-                        document.getElementById('company_name').textContent = settings.company_name;
-                    }
-                    
-                    if (settings.company_inn) {
-                        document.getElementById('company_inn').textContent = settings.company_inn;
-                    }
-                    
-                    if (settings.company_ogrn) {
-                        document.getElementById('company_ogrn').textContent = settings.company_ogrn;
-                    }
-                    
-                    if (settings.company_postal_address) {
-                        document.getElementById('company_postal_address').textContent = settings.company_postal_address;
-                    }
-                    
-                    if (settings.company_email) {
-                        document.getElementById('company_email').textContent = settings.company_email;
-                    }
-                    
-                    if (settings.company_phone) {
-                        document.getElementById('company_phone').textContent = settings.company_phone;
-                    }
+                let pageData = null;
+                if (typeof window.getSiteDataFromServer === 'function') {
+                    try { pageData = await window.getSiteDataFromServer(); } catch (e) {}
+                }
+
+                const documentsSettings = (pageData && pageData.documentsSettings) || JSON.parse(localStorage.getItem('documentsSettings') || '{}');
+                
+                // Обновляем данные на странице
+                if (documentsSettings.company_name) {
+                    const nameElement = document.getElementById('company_name');
+                    if (nameElement) nameElement.textContent = documentsSettings.company_name;
+                }
+                
+                if (documentsSettings.company_inn) {
+                    const innElement = document.getElementById('company_inn');
+                    if (innElement) innElement.textContent = documentsSettings.company_inn;
+                }
+                
+                if (documentsSettings.company_ogrn) {
+                    const ogrnElement = document.getElementById('company_ogrn');
+                    if (ogrnElement) ogrnElement.textContent = documentsSettings.company_ogrn;
+                }
+                
+                if (documentsSettings.company_postal_address) {
+                    const postalElement = document.getElementById('company_postal_address');
+                    if (postalElement) postalElement.textContent = documentsSettings.company_postal_address;
+                }
+                
+                if (documentsSettings.company_email) {
+                    const emailElement = document.getElementById('company_email');
+                    if (emailElement) emailElement.textContent = documentsSettings.company_email;
+                }
+                
+                if (documentsSettings.company_phone) {
+                    const phoneElement = document.getElementById('company_phone');
+                    if (phoneElement) phoneElement.textContent = documentsSettings.company_phone;
+                }
+                
+                // Гарантии и возврат - персональные настройки
+                if (documentsSettings.warranty_tech_months) {
+                    const techMonthsElement = document.getElementById('warranty_tech_months');
+                    if (techMonthsElement) techMonthsElement.textContent = documentsSettings.warranty_tech_months;
+                }
+                
+                if (documentsSettings.warranty_accessories_months) {
+                    const accessoriesMonthsElement = document.getElementById('warranty_accessories_months');
+                    if (accessoriesMonthsElement) accessoriesMonthsElement.textContent = documentsSettings.warranty_accessories_months;
+                }
+                
+                if (documentsSettings.return_period_days) {
+                    const returnPeriodElement = document.getElementById('return_period_days');
+                    if (returnPeriodElement) returnPeriodElement.textContent = documentsSettings.return_period_days;
+                }
+                
+                if (documentsSettings.repair_max_days) {
+                    const repairDaysElement = document.getElementById('repair_max_days');
+                    if (repairDaysElement) repairDaysElement.textContent = documentsSettings.repair_max_days;
+                }
+                
+                if (documentsSettings.warranty_claim_review_days) {
+                    const reviewDaysElement = document.getElementById('warranty_claim_review_days');
+                    if (reviewDaysElement) reviewDaysElement.textContent = documentsSettings.warranty_claim_review_days;
+                }
+                
+                if (documentsSettings.expertise_days) {
+                    const expertiseDaysElement = document.getElementById('expertise_days');
+                    if (expertiseDaysElement) expertiseDaysElement.textContent = documentsSettings.expertise_days;
                 }
             } catch (error) {
-                console.error('Ошибка при загрузке настроек компании:', error);
+                console.error('Ошибка при загрузке настроек документов:', error);
             }
         });
     </script>

@@ -4,9 +4,7 @@
   "description": "Damax Shop Proxy",
   "main": "proxy-server.js",
   "scripts": {
-    "start": "node proxy-server.js",
-    "update-documents": "node update_all_documents.js",
-    "update-dates": "node update_document_dates.js"
+    "start": "node proxy-server.js"
   },
   "dependencies": {
     "express": "^4.18.2",
