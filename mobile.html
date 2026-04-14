@@ -187,6 +187,30 @@
     .products-filtered__back i {
       color: white !important;
     }
+
+    .reload-latest-btn {
+      width: 100%;
+      margin-top: 10px;
+      border: 1px solid rgba(220, 38, 38, 0.5);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(220, 38, 38, 0.28);
+    }
+
+    .reload-latest-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Старый личный кабинет выключен в проде */
+    .account-button-wrapper,
+    #accountModalMobile {
+      display: none !important;
+    }
   </style>
   <script src="https://npmcdn.com/parse/dist/parse.min.js"></script>
   
@@ -221,14 +245,7 @@
         </span>
       </div>
     </div>
-    <div class="header__main-icons">
-      <div class="icon-wrapper account-button-wrapper" data-tooltip="Личный кабинет">
-        <button class="account-button-mobile" id="accountButtonMobile" aria-label="Личный кабинет">
-          <i class="fas fa-user-circle account-button-mobile__icon"></i>
-          <span class="account-button-mobile__text">Кабинет</span>
-        </button>
-      </div>
-    </div>
+    <div class="header__main-icons"></div>
     <input type="checkbox" id="menu-icon" class="menu-icon" aria-expanded="false">
     <label for="menu-icon" class="burger-menu">
       <span class="burger-menu__line"></span>
@@ -312,6 +329,9 @@
           <span>Со скидкой</span>
         </button>
       </div>
+      <button class="reload-latest-btn" id="reloadLatestBtn" type="button">
+        <i class="fas fa-sync-alt"></i> Загрузить последнее
+      </button>
       
       <!-- Контейнер для слайдов -->
       <div class="products-slider" id="productsSlider">
@@ -519,7 +539,7 @@
   <script src="catalog.js"></script>
   <script src="mobile-sync.js"></script>
   <script src="product-search.js"></script>
-  <script src="mobile.js?v=8"></script>
+  <script src="mobile.js?v=9"></script>
   <script src="admin-auth.js"></script>
   
   <!-- Скрипт для сворачивания информационной панели -->
@@ -1537,13 +1557,16 @@
       }
     }
 
-    // Инициализация модального окна после загрузки DOM
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => {
+    // Инициализация legacy-кабинета отключена в проде
+    const ENABLE_LEGACY_ACCOUNT_MODAL = false;
+    if (ENABLE_LEGACY_ACCOUNT_MODAL) {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+          new MobileAccountModal();
+        });
+      } else {
         new MobileAccountModal();
-      });
-    } else {
-      new MobileAccountModal();
+      }
     }
   </script>
   <script src="console-brand.js"></script>

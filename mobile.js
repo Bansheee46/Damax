@@ -157,12 +157,27 @@ document.addEventListener('DOMContentLoaded', () => {
   
     if (window.location.pathname.includes('mobile') || window.location.pathname === '/') {
       
+      const forceVerifyAfterReload = sessionStorage.getItem('forceCatalogVerifyAfterReload') === '1';
+      if (forceVerifyAfterReload) {
+        sessionStorage.removeItem('forceCatalogVerifyAfterReload');
+      }
+
       // Каталог: после полной синхронной инициализации скрипта (иначе const из шлюза ещё не готовы)
       queueMicrotask(() => {
-        void runMobileCatalogBootstrap({ mode: 'full' }).catch((err) => {
+        void runMobileCatalogBootstrap({ mode: 'full', force: forceVerifyAfterReload }).catch((err) => {
           console.error('Каталог: ошибка начальной загрузки', err);
         });
       });
+
+      const reloadLatestBtn = document.getElementById('reloadLatestBtn');
+      if (reloadLatestBtn) {
+        reloadLatestBtn.addEventListener('click', () => {
+          try {
+            sessionStorage.setItem('forceCatalogVerifyAfterReload', '1');
+          } catch (e) {}
+          window.location.reload();
+        });
+      }
 
       window.addEventListener('load', () => {
         setTimeout(() => {

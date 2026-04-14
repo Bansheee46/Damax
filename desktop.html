@@ -44,7 +44,7 @@
   <script src="config.js?v=2"></script>
   
   <!-- ВАЖНО: подключаем офлайн-данные до API-клиента -->
-  <script src="local-data.js?v=10"></script>
+  <script src="local-data.js?v=11"></script>
   <!-- ВАЖНО: подключаем API-клиент до остальных скриптов -->
   <script src="api-client.js"></script>
   <!-- Firebase SDK (CDN) -->
@@ -704,6 +704,36 @@
       background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
       box-shadow: 0 4px 10px rgba(220, 38, 38, 0.5) !important;
     }
+
+    .desktop-catalog-tools {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 10px 0 14px;
+    }
+
+    .reload-latest-desktop-btn {
+      border: 1px solid rgba(220, 38, 38, 0.5);
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(220, 38, 38, 0.28);
+    }
+
+    .reload-latest-desktop-btn:hover {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    }
+
+    .desktop-catalog-updated {
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 13px;
+      font-weight: 600;
+    }
     
     /* Кнопка "Показать все" */
     .products-filtered__back {
@@ -1054,6 +1084,12 @@
             <i class="fas fa-tag"></i>
             <span>Со скидкой</span>
           </button>
+        </div>
+        <div class="desktop-catalog-tools">
+          <button class="reload-latest-desktop-btn" id="reloadLatestDesktopBtn" type="button">
+            <i class="fas fa-sync-alt"></i> Загрузить последнее
+          </button>
+          <span class="desktop-catalog-updated" id="desktopCatalogUpdatedAt">Обновлено: проверка...</span>
         </div>
         
         <!-- Контейнер для слайдов -->
@@ -1624,184 +1660,7 @@
         
         <!-- Диагональные линии будут добавлены через JavaScript -->
         <div class="diagonal-lines"></div>
-        
-        <!-- Элегантные подчеркивания будут добавлены через JavaScript -->
-        
-        <!-- Пульсирующие точки будут добавлены через JavaScript -->
-      </div>
-      
-      <div class="auth-modal__logo">Damax</div>
-      <div class="auth-modal__tagline">Личный кабинет</div>
-    </div>
-    
-    <!-- Правая колонка с формами -->
-    <div class="auth-modal__content-wrapper">
-      <button class="auth-modal__close">
-        <i class="fas fa-times"></i>
-      </button>
-      
-      <!-- Заголовок модального окна с вкладками -->
-      <div class="auth-modal__header">
-        <div class="auth-tabs">
-          <button class="auth-tab active" data-tab="login">Вход</button>
-          <button class="auth-tab" data-tab="register">Регистрация</button>
-        </div>
-      </div>
-      
-      <!-- Содержимое модального окна -->
-      <div class="auth-modal__content">
-        <!-- Форма входа -->
-        <form id="loginForm" class="auth-form active">
-          <h2>Вход в аккаунт</h2>
-          
-          <div class="social-login">
-            <button type="button" class="social-button google">
-              <i class="fab fa-google"></i>
-              <span>Google</span>
-            </button>
-            <button type="button" class="social-button vk">
-              <i class="fab fa-vk"></i>
-              <span>ВКонтакте</span>
-            </button>
-          </div>
-          
-          <div class="divider">
-            <span>или через email</span>
-          </div>
-          
-          <div class="form-group">
-            <label for="loginEmail">Email</label>
-            <div class="input-container">
-              <i class="fas fa-envelope input-icon"></i>
-              <input type="email" id="loginEmail" placeholder="your@email.com" autocomplete="username" required>
-            </div>
-            <span class="error-message"></span>
-          </div>
-          
-          <div class="form-group">
-            <label for="loginPassword">Пароль</label>
-            <div class="input-container">
-              <i class="fas fa-lock input-icon"></i>
-              <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" required>
-              <button type="button" class="toggle-password">
-                <i class="fas fa-eye"></i>
-              </button>
-            </div>
-            <span class="error-message"></span>
-          </div>
-          
-          <div class="form-group checkbox-group">
-            <div class="checkbox-container">
-              <input type="checkbox" id="rememberMe">
-              <label for="rememberMe">Запомнить меня</label>
-            </div>
-          </div>
-         
-          <button type="submit" class="submit-button">
-            <span class="button-text">Войти</span>
-            <span class="loading-spinner"></span>
-          </button>
-        </form>
-        
-        <!-- Форма регистрации -->
-        <form id="registerForm" class="auth-form">
-          <h2>Создать аккаунт</h2>
-          
-          <div class="form-group">
-            <label for="registerName">Имя и фамилия</label>
-            <div class="input-container">
-              <i class="fas fa-user input-icon"></i>
-              <input type="text" id="registerName" placeholder="Иван Иванов" required>
-            </div>
-            <span class="error-message"></span>
-          </div>
-          
-          <div class="form-group">
-            <label for="registerEmail">Email</label>
-            <div class="input-container">
-              <i class="fas fa-envelope input-icon"></i>
-              <input type="email" id="registerEmail" placeholder="your@email.com" autocomplete="username" required>
-            </div>
-            <span class="error-message"></span>
-          </div>
-          
-          <div class="form-group">
-            <label for="registerPassword">Пароль</label>
-            <div class="input-container">
-              <i class="fas fa-lock input-icon"></i>
-              <input type="password" id="registerPassword" placeholder="••••••••" autocomplete="new-password" required>
-              <button type="button" class="toggle-password">
-                <i class="fas fa-eye"></i>
-              </button>
-            </div>
-            <span class="error-message"></span>
-            
-            <div class="password-strength">
-              <div class="strength-meter">
-                <div class="strength-indicator"></div>
-              </div>
-              <span class="strength-text"></span>
-            </div>
-          </div>
-          
-          <div class="form-group">
-            <label for="registerPasswordConfirm">Подтвердите пароль</label>
-            <div class="input-container">
-              <i class="fas fa-lock input-icon"></i>
-              <input type="password" id="registerPasswordConfirm" placeholder="••••••••" autocomplete="new-password" required>
-              <button type="button" class="toggle-password">
-                <i class="fas fa-eye"></i>
-              </button>
-            </div>
-            <span class="error-message"></span>
-          </div>
-          
-          <div class="form-group">
-            <div class="agreement-checkbox">
-              <input type="checkbox" id="termsAgreement" required>
-              <label for="termsAgreement">Я согласен с <a href="terms-of-use.html" target="_blank">Условиями использования</a> и <a href="privacy-consent.html" target="_blank">Политикой конфиденциальности</a></label>
-            </div>
-            <span class="error-message"></span>
-          </div>
-          
-          <button type="submit" class="submit-button">
-            <span class="button-text">Создать аккаунт</span>
-            <span class="loading-spinner"></span>
-          </button>
-        </form>
-        
-        <!-- Форма восстановления пароля -->
-        <form id="forgotPasswordForm" class="auth-form">
-          <button type="button" class="back-button">
-            <i class="fas fa-arrow-left"></i>
-          </button>
-          
-          <h2>Восстановление пароля</h2>
-          <p class="form-subtitle">Введите email для получения инструкций</p>
-          
-          <div class="form-group">
-            <label for="forgotEmail">Email</label>
-            <div class="input-container">
-              <i class="fas fa-envelope input-icon"></i>
-              <input type="email" id="forgotEmail" placeholder="your@email.com" required>
-            </div>
-            <span class="error-message"></span>
-          </div>
-          
-          <button type="submit" class="submit-button">
-            <span class="button-text">Отправить ссылку</span>
-            <span class="loading-spinner"></span>
-          </button>
-        </form>
-        
-        <!-- Экран успешного входа -->
-        <div class="auth-success">
-          <div class="success-icon">
-            <i class="fas fa-check-circle"></i>
-          </div>
-          <h2>Вход выполнен!</h2>
-          <p class="success-message">Вы успешно вошли в систему. Добро пожаловать!</p>
-        </div>
+
         
         <!-- Форма карточки контрагента -->
         <form id="counterpartyForm" class="auth-form counterparty-form">
@@ -5973,6 +5832,96 @@ document.addEventListener('DOMContentLoaded', function() {
   } else {
     initExcelUploadForm();
   }
+</script>
+<script>
+  (function initDesktopCatalogReload() {
+    function formatDt(value) {
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return null;
+      return d.toLocaleString('ru-RU');
+    }
+
+    function setUpdatedLabel(text) {
+      const label = document.getElementById('desktopCatalogUpdatedAt');
+      if (label) label.textContent = text;
+    }
+
+    function countRenderedDesktopCards() {
+      const popular = document.querySelectorAll('.products__grid--popular .product-card').length;
+      const discount = document.querySelectorAll('.products__grid--discount .product-card').length;
+      return { popular, discount, total: popular + discount };
+    }
+
+    async function updateUpdatedAtLabel() {
+      let stamp = null;
+      try {
+        if (typeof window.getSiteDataFromServer === 'function') {
+          const data = await window.getSiteDataFromServer();
+          stamp = data && data.exportInfo && data.exportInfo.exportDate ? data.exportInfo.exportDate : null;
+        }
+      } catch (e) {}
+
+      if (!stamp) {
+        try {
+          stamp = localStorage.getItem('lastCloudSync');
+        } catch (e) {}
+      }
+
+      const formatted = stamp ? formatDt(stamp) : null;
+      setUpdatedLabel(formatted ? `Обновлено: ${formatted}` : 'Обновлено: нет данных');
+    }
+
+    async function verifyCatalogAfterReloadIfNeeded() {
+      let needVerify = false;
+      try {
+        needVerify = sessionStorage.getItem('forceDesktopCatalogVerifyAfterReload') === '1';
+        if (needVerify) sessionStorage.removeItem('forceDesktopCatalogVerifyAfterReload');
+      } catch (e) {}
+
+      if (!needVerify) {
+        await updateUpdatedAtLabel();
+        return;
+      }
+
+      setUpdatedLabel('Обновлено: принудительная проверка...');
+
+      try {
+        if (typeof window.loadSiteDataFromCloud === 'function') {
+          await window.loadSiteDataFromCloud({ force: true });
+        }
+      } catch (e) {}
+
+      try {
+        if (window.productsApi && typeof window.productsApi.loadAndRenderProducts === 'function') {
+          await window.productsApi.loadAndRenderProducts();
+        }
+      } catch (e) {}
+
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const cards = countRenderedDesktopCards();
+
+      if (cards.total === 0) {
+        setUpdatedLabel('Обновлено: ошибка — товары не отрисованы');
+      } else {
+        await updateUpdatedAtLabel();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const btn = document.getElementById('reloadLatestDesktopBtn');
+      if (btn) {
+        btn.addEventListener('click', function() {
+          setUpdatedLabel('Обновлено: перезагрузка...');
+          try {
+            sessionStorage.setItem('forceDesktopCatalogVerifyAfterReload', '1');
+          } catch (e) {}
+          window.location.reload();
+        });
+      }
+
+      verifyCatalogAfterReloadIfNeeded();
+    });
+  })();
 </script>
 <script src="console-brand.js"></script>
 </body>
