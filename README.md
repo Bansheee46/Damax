@@ -1,13 +1,42 @@
-# Техническое досье — Сайт Damax (c:\Projects\Chern2)
-# Дата анализа: 17.03.2026
-# Разработчик: Bansheebby Web Studio
+# Damax — интернет-магазин автозапчастей
+
+**Дуальный SPA-магазин автозапчастей: отдельные desktop- и mobile-версии, каталог, корзина, оформление заказа, личный кабинет, админ-панель и PHP-микробэкенд.**
+
+![HTML](https://img.shields.io/badge/HTML5-e34f26?style=flat-square&logo=html5&logoColor=white)
+![CSS](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
+![JS](https://img.shields.io/badge/Vanilla_JS-f7df1e?style=flat-square&logo=javascript&logoColor=000)
+![PHP](https://img.shields.io/badge/PHP-8.x-777BB4?style=flat-square&logo=php&logoColor=white)
+![Status](https://img.shields.io/badge/status-live_project_·_needs_PHP_backend-ef4444?style=flat-square)
+
+<img src="docs/cover.jpg" alt="Damax — интернет-магазин автозапчастей" width="100%" />
+
+> **Как запустить:** это статический фронтенд + PHP API. Для полной работы (заказы, фото, синхронизация) нужен веб-сервер с PHP 8.x и каталогом `/api/` — например, Apache/nginx или `php -S localhost:8000`. Просто открыть `index.html` через `file://` недостаточно: без бэкенда каталог и корзина работают на демо-данных из `localStorage`.
+>
+> Превью-обложка в `docs/cover.jpg` — дизайнерская; для скриншотов с живого сайта нужен PHP-сервер.
+
+## Возможности
+
+- **Роутер по устройству** — `index.html` определяет экран и ведёт на `desktop.html` или `mobile.html`.
+- **Каталог автозапчастей** — категории, карточки товаров, поиск и фильтры (`catalog.js`, `site-data.json`).
+- **Корзина и оформление** — `cart.html`, `checkout.js`, расчёт доставки, сохранение заказа через PHP API.
+- **Личный кабинет** — `account.html`, история заказов, авторизация (`admin-auth.js`).
+- **Админ-панель** — `admin-site.html` + `admin-site.js`: заказы, публикация каталога, загрузка фото, настройки Telegram-уведомлений (токен в репозитории заменён плейсхолдером).
+- **Фото товаров** — серверное хранение в `/photos/`, загрузка через `api/upload-photo.php`.
+- **PWA-подобная мобильная версия** — оптимизирована под тач, синхронизация с сервером (`mobile-sync.js`).
+
+---
+
+# Техническое досье — Сайт Damax
+
+**Дата анализа:** 23.04.2026  
+**Разработчик:** Bansheebbyy Web Studio
 
 ================================================================================
 
 ## 1. ОБЩАЯ АРХИТЕКТУРА
 
-Дуальный SPA (отдельные версии desktop и mobile) с PHP-микробэкендом
-и localStorage в качестве основной runtime-базы данных.
+Дуальный SPA (отдельные версии desktop и mobile) с PHP-микробэкендом,
+localStorage в качестве runtime-базы данных, и серверным хранением фото.
 
 ```
 index.html  ──→  Роутер по устройству
@@ -19,10 +48,12 @@ index.html  ──→  Роутер по устройству
     local-data.js, admin-auth.js, mobile-sync.js
               │
     Data Layer:
-    localStorage (runtime) + /site-data.json (server) + Firebase (не активен)
+    localStorage (runtime) + /site-data.json (server) + 
+    /photos/ (серверное хранение фото) + Firebase (не активен)
               │
     PHP Backend:
-    api/orders.php, api/get-orders.php, api/update-order.php
+    api/orders.php, api/get-orders.php, api/update-order.php,
+    api/upload-photo.php, api/list-photos.php
 ```
 
 ================================================================================
@@ -35,8 +66,9 @@ index.html  ──→  Роутер по устройству
 | Фреймворки        | Нет — чистый Vanilla JS                                            |
 | UI-библиотеки     | Font Awesome 6, AOS (Animate On Scroll)                            |
 | Шрифты            | Google Fonts: Cinzel, Lato, Dancing Script, Montserrat             |
-| Бэкенд            | 3 PHP-эндпоинта в /api/                                            |
-| БД                | localStorage + site-data.json + orders.json на сервере             |
+| Бэкенд            | 5 PHP-эндпоинтов в /api/                                           |
+| БД                | localStorage + site-data.json + photos/ на сервере                   |
+| Фото-хранение     | /photos/ (PHP upload) — сервер, не base64                          |
 | Облака            | Firebase Firestore/Storage v8.10.1 (загружен, не активен)          |
 |                   | Supabase (настроен, credentials пустые — не активен)               |
 | Auth пользователей| Parse Platform SDK (parse.min.js)                                  |
@@ -47,15 +79,16 @@ index.html  ──→  Роутер по устройству
 
 ## 3. СТРУКТУРА ФАЙЛОВ
 
-c:\Projects\Chern2\
+c:\Projects\Damax\
 ├── index.html                    ← Точка входа, роутер устройств
 ├── desktop.html   (~5980 строк)  ← Desktop SPA
 ├── mobile.html    (~1656 строк)  ← Mobile SPA
 │
 ├── desktop.js     (~8220+ строк) ← Весь рантайм desktop
 ├── mobile.js      (~3626 строк)  ← Весь рантайм mobile
-├── admin-site.html (~2761 строк) ← Интерфейс CMS
-├── admin-site.js   (~5323 строк) ← Логика CMS (class SiteAdmin)
+├── admin-site.html (~3000+ строк)← Интерфейс CMS (с загрузкой фото)
+├── admin-site.js   (~5400+ строк)← Логика CMS (class SiteAdmin)
+├── admin-utils.js  (~300+ строк) ← Утилиты диагностики и очистки фото
 ├── checkout.js    (~1992 строк)  ← Модуль оформления заказа (desktop)
 ├── catalog.js     (~1481 строк)  ← class CatalogManager
 ├── mobile-sync.js  (~323 строки) ← Синхронизация между вкладками
@@ -69,7 +102,14 @@ c:\Projects\Chern2\
 ├── api/
 │   ├── orders.php       ← POST сохранение заказа + списание стока
 │   ├── get-orders.php   ← GET список заказов (с ключом chern2-admin-2026)
-│   └── update-order.php ← PATCH статус заказа
+│   ├── update-order.php ← PATCH статус заказа
+│   ├── upload-photo.php ← POST загрузка фото на сервер (NEW!)
+│   └── list-photos.php  ← GET список загруженных фото (NEW!)
+│
+├── photos/              ← 📸 Загруженные фото товаров (создаётся автоматически)
+│   ├── 1699123456_abc123.jpg
+│   ├── thumb_1699123456_abc123.jpg  (thumbnail 300px)
+│   └── ...
 │
 ├── Страницы:
 │   ├── about.html            ← О компании
@@ -96,7 +136,63 @@ c:\Projects\Chern2\
 
 ================================================================================
 
-## 4. РАЗБОР КАЖДОГО КЛЮЧЕВОГО ФАЙЛА
+## 4. ЗАГРУЗКА ФОТО — НОВАЯ СИСТЕМА (2026)
+
+### Три режима загрузки в админке:
+
+| Режим | Когда использовать | Хранение | Плюсы | Минусы |
+|-------|-------------------|----------|-------|--------|
+| **URL ссылка** | Фото уже в интернете (Imgur, Cloudinary) | URL в localStorage | Не занимает место | Зависит от внешнего сервиса |
+| **На сервер** ⭐ | Фото с компьютера | /photos/ на сервере | Неограниченно, быстро, мобильные НЕ переполняются | Требует PHP |
+| **Встроить** ⚠️ | Экстренно, фото <100KB | base64 в localStorage | Работает без PHP | Переполняет localStorage через 20-30 товаров |
+
+### Процесс загрузки "На сервер":
+
+```
+Админ выбирает файл
+    ↓
+POST api/upload-photo.php (multipart/form-data)
+    ↓
+PHP сохраняет в /photos/YYYYMMDD_random.jpg
+    ↓
+PHP создаёт thumbnail thumb_YYYYMMDD_random.jpg (300px)
+    ↓
+Возвращает JSON: {success, url, thumbnailUrl, filename, size, width, height}
+    ↓
+В товаре сохраняется: image: "https://site.com/photos/123.jpg"
+    ↓
+На сайте: <img src="https://site.com/photos/123.jpg"> (загружается с сервера)
+```
+
+### Диагностика (кнопка 🔍 в правом нижнем углу админки):
+
+- Показывает заполненность localStorage
+- Проверяет работу PHP загрузки
+- Показывает последние ошибки
+- Кнопка "Экспорт всего" для отладки
+
+### Утилиты (консоль F12):
+
+```javascript
+checkStorageHealth()       // Проверить сколько занято localStorage
+checkServerUpload()        // Проверить работает ли PHP загрузка
+showLargestPhotos()        // Показать топ-10 больших фото (base64)
+cleanupLargePhotos(500)    // Удалить фото >500KB (заменить на placeholder)
+emergencyCleanup()         // Удалить ВСЕ встроенные фото (хардкор)
+showDiagnosticsModal()     // Открыть окно диагностики
+```
+
+### Миграция со старых фото (base64 → сервер):
+
+1. Отредактировать товар с большим base64 фото
+2. Выбрать режим "На сервер"
+3. Загрузить то же фото на сервер
+4. Сохранить товар
+5. Повторить для всех товаров с base64
+
+================================================================================
+
+## 5. РАЗБОР КАЖДОГО КЛЮЧЕВОГО ФАЙЛА
 
 --------------------------------------------------------------------------------
 ### index.html — Роутер устройств
@@ -295,7 +391,7 @@ CSS-переменные:
   Дебаг-логирование: идентично desktop.js
 
 --------------------------------------------------------------------------------
-### admin-site.html — Admin Panel UI (~2761 строк)
+### admin-site.html — Admin Panel UI (~3000+ строк)
 
 Доступ: /admin-site.html (без серверной защиты, только client-side auth)
 
@@ -311,7 +407,7 @@ CSS-переменные:
   settings         → настройки сайта (название, телефон, соцсети, цвета)
 
 Формы:
-  #productForm        → добавить/редактировать товар
+  #productForm        → добавить/редактировать товар (с 3 режимами фото!)
   #categoryForm       → управление категориями
   #subcategoryForm    → управление подкатегориями
   #settingsForm       → настройки сайта
@@ -319,10 +415,16 @@ CSS-переменные:
   #privacyPolicyForm / #deliveryPaymentForm /
   #aboutCompanyForm / #advantagesForm / #infoPanelForm
 
-Загрузка изображений:
-  Переключение: URL-режим ↔ base64-загрузка файла (макс 5MB)
-  toggleImageUploadMode() / handleImageFileSelect() /
-  showImagePreview() / removeImagePreview() / getProductImage()
+Загрузка изображений (НОВОЕ — три режима):
+  1. URL-ссылка        → поле ввода URL
+  2. На сервер ⭐       → upload api/upload-photo.php → /photos/
+  3. Встроить (base64)  → FileReader → localStorage (не рекомендуется)
+
+Функции:
+  toggleImageUploadMode(mode)    → переключение между 3 режимами
+  handleServerImageUpload(e)   → загрузка на сервер с прогрессом
+  handleImageFileSelect(e)     → сжатие и base64 (устаревший режим)
+  showDiagnosticsModal()       → диагностика системы (кнопка 🔍)
 
 Excel-шаблон (SheetJS):
   Файл: шаблон_импорта_товаров.xlsx
@@ -330,7 +432,7 @@ Excel-шаблон (SheetJS):
          "Упрощенный формат", "Инструкция"
 
 --------------------------------------------------------------------------------
-### admin-site.js — class SiteAdmin (~5323 строк)
+### admin-site.js — class SiteAdmin (~5400+ строк)
 
 Свойства конструктора:
   this.currentTab = 'products'
@@ -367,7 +469,9 @@ Excel-шаблон (SheetJS):
 
   handleProductSubmit(e)
     → создаёт/обновляет продукт в this.products
+    → ПРОВЕРКА хранилища перед сохранением (NEW!)
     → saveProducts() → localStorage + MobileSync.publish()
+    → Firebase Firestore (если доступен)
 
   handleCategorySubmit(e) / handleSubcategorySubmit(e)
     → CRUD категорий, localStorage
@@ -403,7 +507,7 @@ Excel-шаблон (SheetJS):
     → все пользователи получат обновление при следующей загрузке страницы
 
 Данные localStorage (9 ключей управления):
-  localStorage('products')
+  localStorage('products')          — теперь с URL фото вместо base64!
   localStorage('categories')
   localStorage('subcategories')
   localStorage('siteSettings')
@@ -413,6 +517,48 @@ Excel-шаблон (SheetJS):
   localStorage('aboutCompanySections')
   localStorage('advantagesSections')
   localStorage('infoPanelData')
+
+--------------------------------------------------------------------------------
+### admin-utils.js — Утилиты диагностики (~300 строк) (NEW!)
+
+Глобальные функции для отладки (доступны в консоли F12):
+
+  checkStorageHealth()
+    → подсчитывает размер localStorage
+    → показывает сколько занимают фото (base64)
+    → возвращает {used, total, remaining, percentUsed, imageCount, totalImageSize}
+
+  checkServerUpload()
+    → проверяет работу api/list-photos.php
+    → возвращает {status: 'ok'|'error', message}
+
+  showLargestPhotos()
+    → топ-10 товаров с самыми большими фото
+    → помогает найти что удалять
+
+  cleanupLargePhotos(maxSizeKB)
+    → заменяет фото >maxSizeKB на placeholder
+    → освобождает место в localStorage
+
+  emergencyCleanup()
+    → удаляет ВСЕ встроенные фото (base64)
+    → крайняя мера!
+
+  showDiagnosticsModal()
+    → UI окно с диагностикой (вызывается из кнопки 🔍)
+    → показывает: статус PHP, заполненность хранилища, последние логи
+
+  exportAllDiagnostics()
+    → скачивает JSON с полной диагностикой системы
+    → для отправки разработчику
+
+AdminLogger — система логирования:
+  window.AdminLogger.log(level, message, data)
+    → сохраняет в localStorage('admin_logs')
+    → максимум 100 записей (кольцевой буфер)
+  
+  window.AdminLogger.exportLogs()
+    → скачивает JSON с логами
 
 --------------------------------------------------------------------------------
 ### catalog.js — class CatalogManager (~1481 строк)
@@ -822,12 +968,13 @@ Firebase (в комментариях / мёртвый код):
 
 ================================================================================
 
-## 5. ПОТОКИ ДАННЫХ
+## 6. ПОТОКИ ДАННЫХ
 
 ### Поток данных каталога
 
 Admin редактирует товар (admin-site.html)
   → handleProductSubmit()
+  → ПРОВЕРКА: достаточно ли места в localStorage?
   → localStorage('products') обновлён
   → MobileSync.publish('products', data)
       → localStorage('mobile_products') = {data, timestamp}
@@ -860,7 +1007,7 @@ Admin нажимает "Опубликовать"
           → localStorage('adminOrders') + localStorage('orders')
           → POST /api/orders.php
               → PHP: запись в orders.json
-              → PHP: декремент стока в site-data.json
+              → PHP: декремент стока в site-data.json для каждого товара
               → Ответ: {success, order_number, stock_updates[]}
           → Обновление localStorage('products') стоков
           → saveOrderToUserProfile()
@@ -884,38 +1031,83 @@ Admin нажимает "Опубликовать"
       → alert('Заказ успешно оформлен!')
       → setTimeout(closeModal, 2000)
 
+### Поток загрузки фото (NEW!)
+
+Админ: Добавить товар → выбрать "На сервер" → Выбрать файл
+  → handleServerImageUpload(event)
+      → Валидация: тип, размер (<10MB)
+      → Показать прогресс-бар
+      → POST api/upload-photo.php (FormData с файлом)
+          → PHP: проверка MIME-типа
+          → PHP: генерация имени: time() + random_bytes() + .jpg
+          → PHP: move_uploaded_file() → /photos/filename.jpg
+          → PHP: createThumbnail() → GD библиотека (если доступна)
+          → PHP: возврат JSON: {url: "https://site.com/photos/123.jpg", ...}
+      → Сохранить URL в товаре: product.image = response.url
+      → Показать превью загруженного фото
+      → AdminLogger.log('success', 'Фото загружено на сервер', {...})
+
+На сайте (desktop/mobile):
+  → Рендеринг товара
+  → const imageUrl = product.image_url || product.image || ''
+  → <img src="https://site.com/photos/123.jpg" loading="lazy">
+  → Браузер загружает фото с сервера (не base64!)
+
 ================================================================================
 
-## 6. PHP-БЭКЕНД
+## 7. PHP-БЭКЕНД
 
-Файл: api/orders.php
-  Метод:       POST
-  Авторизация: Нет
-  Тело:        JSON с данными заказа
-  Действия:
-    → Читает orders.json (или создаёт)
-    → Генерирует/подтверждает order_number
-    → Добавляет заказ в массив
-    → Декрементирует stock в site-data.json для каждого товара
-    → Записывает обновлённые файлы
-    → Возвращает: {success, order_number, stock_updates[]}
+### api/orders.php
+Метод:       POST
+Авторизация: Нет
+Тело:        JSON с данными заказа
+Действия:
+  → Читает orders.json (или создаёт)
+  → Генерирует/подтверждает order_number
+  → Добавляет заказ в массив
+  → Декрементирует stock в site-data.json для каждого товара
+  → Записывает обновлённые файлы
+  → Возвращает: {success, order_number, stock_updates[]}
 
-Файл: api/get-orders.php
-  Метод:       GET
-  Авторизация: Header 'X-Admin-Key: chern2-admin-2026'
+### api/get-orders.php
+Метод:       GET
+Авторизация: Header 'X-Admin-Key: chern2-admin-2026'
                ИЛИ query param '?key=chern2-admin-2026'
-  Параметры:   ?status=, ?search=
-  Действия:    → Читает orders.json, фильтрует, возвращает JSON
+Параметры:   ?status=, ?search=
+Действия:    → Читает orders.json, фильтрует, возвращает JSON
 
-Файл: api/update-order.php
-  Метод:       PATCH
-  Авторизация: Тот же ключ
-  Тело:        {order_id, status}
-  Действия:    → Обновляет статус в orders.json
+### api/update-order.php
+Метод:       PATCH
+Авторизация: Тот же ключ
+Тело:        {order_id, status}
+Действия:    → Обновляет статус в orders.json
+
+### api/upload-photo.php (NEW!)
+Метод:       POST (multipart/form-data)
+Авторизация: Нет
+Тело:        FormData с полем 'photo'
+Лимиты:      Max 10MB, типы: jpg/jpeg/png/gif/webp
+Действия:
+  → Проверка MIME-типа (finfo)
+  → Проверка расширения
+  → Создание /photos/ если нет
+  → Генерация уникального имени: {timestamp}_{random}.ext
+  → move_uploaded_file() в /photos/
+  → Создание thumbnail (если GD доступна): thumb_{filename}
+  → Возврат: {success, url, thumbnailUrl, filename, size, width, height}
+
+### api/list-photos.php (NEW!)
+Метод:       GET
+Авторизация: Нет
+Действия:
+  → Сканирует /photos/
+  → Возвращает JSON: {success, photos[], count, totalSize}
+  → Каждое фото: {filename, url, thumbnailUrl, size, width, height, modified}
+  → Сортировка по дате (новые первые)
 
 ================================================================================
 
-## 7. АВТОРИЗАЦИЯ
+## 8. АВТОРИЗАЦИЯ
 
 ### Пользователи (покупатели)
   Технология: Parse Platform SDK
@@ -940,9 +1132,9 @@ Admin нажимает "Опубликовать"
 
 ================================================================================
 
-## 8. МОДЕЛИ ДАННЫХ
+## 9. МОДЕЛИ ДАННЫХ
 
-### Продукт
+### Продукт (с фото на сервере — NEW!)
 {
   id:               Number,
   name:             String,
@@ -953,9 +1145,20 @@ Admin нажимает "Опубликовать"
   category:         String,       // код категории
   subcategory_code: String,
   description:      String,
-  image_url:        String|base64, // URL или base64 (макс 5MB)
+  image_url:        String,       // URL: https://site.com/photos/123.jpg
+  image:            String,       // Дублирует image_url для совместимости
   sku:              String,
   has_discount:     Boolean
+}
+
+Старый формат (base64 — не рекомендуется):
+{
+  image_url: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD..."  // МНОГО текста!
+}
+
+Новый формат (URL на сервере — рекомендуется):
+{
+  image_url: "https://oodamax.shop/photos/1699123456_abc123.jpg"  // Короткий URL
 }
 
 ### Категория
@@ -980,7 +1183,7 @@ Admin нажимает "Опубликовать"
   title:    String,
   price:    Number,
   quantity: Number,
-  image:    String,
+  image:    String,    // URL фото
   category: String,
   sku:      String
 }
@@ -1040,7 +1243,7 @@ Admin нажимает "Опубликовать"
 
 ================================================================================
 
-## 9. DESKTOP vs MOBILE — КЛЮЧЕВЫЕ РАЗЛИЧИЯ
+## 10. DESKTOP vs MOBILE — КЛЮЧЕВЫЕ РАЗЛИЧИЯ
 
 | Фича                | Desktop                        | Mobile                           |
 |---------------------|--------------------------------|----------------------------------|
@@ -1052,13 +1255,15 @@ Admin нажимает "Опубликовать"
 | Каталог             | Слайд-панель + дрилл-даун      | То же самое                      |
 | Поиск               | mainSearchInput оверлей        | #searchPopup                     |
 | Инфо-панель         | Расширяемая сверху             | Сворачивается + свайп            |
+| Фото товаров        | Загрузка с /photos/            | Загрузка с /photos/              |
+| Диагностика         | Кнопка 🔍 в админке            | Нет (только desktop admin)       |
 | Порядок загрузки    | 8 скриптов                     | 7 скриптов                       |
 | CSS файлов          | 5+ файлов                      | 3 файла                          |
 | Анти-дебаг          | console-brand.js (оба)         | console-brand.js (оба)           |
 
 ================================================================================
 
-## 10. CSS — ПАЛИТРА И СТИЛИ
+## 11. CSS — ПАЛИТРА И СТИЛИ
 
 Брендовые цвета (desktop):
   --accent-primary:   #C9897B   (терракот)
@@ -1098,7 +1303,7 @@ Mobile цвета (инлайн !important):
 
 ================================================================================
 
-## 11. ВНЕШНИЕ ЗАВИСИМОСТИ / API
+## 12. ВНЕШНИЕ ЗАВИСИМОСТИ / API
 
 | Сервис / Библиотека    | Версия    | Назначение                           | Статус       |
 |------------------------|-----------|--------------------------------------|--------------|
@@ -1113,10 +1318,12 @@ Mobile цвета (инлайн !important):
 | PHP /api/orders.php    | -         | Сохранение заказов                   | Активен      |
 | PHP /api/get-orders.php| -         | Получение заказов (admin)            | Активен      |
 | PHP /api/update-order  | -         | Обновление статуса заказов           | Активен      |
+| PHP /api/upload-photo  | -         | Загрузка фото на сервер (NEW!)       | Активен      |
+| PHP /api/list-photos   | -         | Список загруженных фото (NEW!)       | Активен      |
 
 ================================================================================
 
-## 12. КРИТИЧЕСКИЕ НАБЛЮДЕНИЯ И УЯЗВИМОСТИ
+## 13. КРИТИЧЕСКИЕ НАБЛЮДЕНИЯ И УЯЗВИМОСТИ
 
 1. БЕЗОПАСНОСТЬ АДМИНИСТРАТОРА
    Пароли захардкожены в admin-auth.js (читаемы через DevTools):
@@ -1126,47 +1333,85 @@ Mobile цвета (инлайн !important):
    Ключ API: chern2-admin-2026 (в GET-параметре URL — логируется серверами!)
    Rate-limiting только client-side — обходится через DevTools.
 
-2. ХРАНИЛИЩЕ
-   localStorage = runtime database. Очистка браузера ломает сайт
-   до следующей синхронизации с site-data.json.
-   Данные не синхронизируются между разными браузерами/устройствами.
+2. ХРАНЕНИЕ ФОТО (ИСПРАВЛЕНО!)
+   Было: Фото в base64 в localStorage → переполнение через 20-30 товаров
+   Стало: Фото на сервере в /photos/ → неограниченное количество
+   
+   ⚠️ Но: Старые товары с base64 всё ещё занимают место!
+   Рекомендация: Мигрировать через "редактировать → загрузить на сервер"
 
-3. MISLEADING NAMING
-   sendOrderToTelegram() — реально POST на /api/orders.php, Telegram Bot API нет.
-   firebase-config.js — реально инициализирует Supabase.
+3. LOCALSTORAGE ЛИМИТЫ
+   Макс ~5-10MB (зависит от браузера)
+   С новой системой фото: только данные товаров + URL (не base64)
+   Можно хранить сотни товаров без проблем!
 
-4. ДВОЙНОЙ FETCH-ПЕРЕХВАТ
-   api-client.js заменяет window.fetch →
-   desktop.js оборачивает его ещё раз для дебаг-логирования.
+4. PHP ЗАГРУЗКА ФОТО
+   Требует: PHP 7.4+, GD (для thumbnails), права 755 на /photos/
+   Лимит: 10MB на файл
+   Безопасность: Проверка MIME-типа (finfo), расширения, размера
 
-5. CONSOLE ANTI-DEBUG
-   console-brand.js вызывает console.clear() каждые 10 секунд —
-   стирает весь дебаг-вывод, мешает разработке.
+5. MOBILE BROWSER ОГРАНИЧЕНИЯ
+   Safari iOS: localStorage в приватном режиме — ограничен / не работает
+   Chrome Android: Всё работает отлично с новой системой фото!
+   
+   С base64: Переполнение через 15-20 товаров на мобильных
+   С URL: Работает безлимитно! ✅
 
-6. PUBLISH-ФЛОУ РУЧНОЙ
-   Изменения в CMS видны всем только после ручного "Опубликовать".
-   До этого — только в localStorage конкретного браузера.
-
-7. FIREBASE/SUPABASE МИГРАЦИЯ
-   Система в середине миграции. Оба облака не работают.
-   Весь production-поток: localStorage + site-data.json + PHP.
-
-8. АСИММЕТРИЯ АВТОРИЗАЦИИ
-   Desktop-заказ: требует Parse-аккаунт.
-   Mobile-заказ:  не требует авторизации вообще.
-
-9. БРЕНД-РАЗДЕЛЕНИЕ
-   Публичный бренд:    "Damax" / "ДАМАКС"
-   Девелоперский бренд: "Bansheebby Web Studio"
-
-10. СЕССИИ
-    Покупатель: localStorage('userData') — персистентно (до ручного выхода)
-    Администратор: sessionStorage('adminSession') — сбрасывается при закрытии вкладки
-    Parse сессия: управляется SDK
+6. FIREBASE / SUPABASE
+   Настроены но НЕ АКТИВНЫ (credentials пустые)
+   Весь backup/синхронизация идёт через site-data.json + MobileSync
 
 ================================================================================
-## КОНЕЦ ДОСЬЕ
-## Сайт: Damax / ДАМАКС
-## Разработчик: Bansheebby Web Studio
-## Дата анализа: 17.03.2026
+
+## 14. ИНСТРУКЦИЯ ПО МИГРАЦИИ (для существующих клиентов)
+
+### Если фото не грузились (переполнение localStorage):
+
+1. Зайти в админку (/admin-site.html)
+2. Нажать кнопку 🔍 (Диагностика) в правом нижнем углу
+3. Если полоска красная (>80%) → нужна очистка
+4. Варианты:
+   a) Быстро: F12 → Console → `emergencyCleanup()` → Enter
+      (удалит ВСЕ base64 фото, оставит placeholder)
+   
+   b) Выборочно: F12 → Console → `showLargestPhotos()`
+      → найти большие фото → удалить/пересоздать товары
+   
+   c) Вручную: Отредактировать каждый товар с фото
+      → выбрать "На сервер" → загрузить фото → сохранить
+
+### Для новых товаров:
+
+1. Всегда использовать режим "На сервер" (зелёная кнопка)
+2. НЕ использовать "Встроить" (оранжевая кнопка) без крайней необходимости
+3. "URL ссылка" — для фото из Imgur, Cloudinary и т.д.
+
+### Проверка работы:
+
+1. Загрузить товар с фото "На сервер"
+2. Открыть сайт (desktop или mobile)
+3. Найти товар — фото должно отображаться
+4. Проверить URL фото: должно быть https://site.com/photos/xxx.jpg
+   (не data:image/jpeg;base64,...)
+
 ================================================================================
+
+## 15. ТЕХНИЧЕСКАЯ ПОДДЕРЖКА
+
+Диагностика:
+  → Кнопка 🔍 в правом нижнем углу админки
+  → Или F12 → Console → `showDiagnosticsModal()`
+
+Экспорт данных для разработчика:
+  → Кнопка "Экспорт всего" в диагностике
+  → Или F12 → Console → `exportAllDiagnostics()`
+
+Проверка PHP:
+  → F12 → Console → `checkServerUpload()`
+
+Проверка хранилища:
+  → F12 → Console → `checkStorageHealth()`
+
+================================================================================
+
+Конец досье. Последнее обновление: 23.04.2026

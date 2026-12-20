@@ -136,7 +136,7 @@ class CatalogManager {
       catalogClose.addEventListener('touchstart', this.handleCloseTouch);
       
     } else {
-      console.error('Элемент catalogClose не найден!');
+      // catalogClose is optional (not present on desktop)
     }
   }
   

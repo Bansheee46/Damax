@@ -26,7 +26,7 @@
   }
 
   const storedOrigins = (()=>{
-    try { return JSON.parse(lsGet('api_origins', '[]')); } catch { return []; }
+    try { const v = JSON.parse(lsGet('api_origins', '[]')); return Array.isArray(v) ? v : []; } catch { return []; }
   })();
 
   const configured = window.API_ORIGIN || window.location.origin;

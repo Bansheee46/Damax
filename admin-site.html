@@ -992,6 +992,52 @@
             transform: scale(1.1);
         }
         
+        /* Стили для загрузки на сервер */
+        #serverUploadProgress {
+            margin-top: 10px;
+        }
+        
+        #serverUploadProgressBar {
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        #serverUploadBtn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        
+        #serverUploadStatus {
+            display: block;
+            margin-top: 5px;
+            font-size: 12px;
+        }
+        
+        /* Кнопка диагностики */
+        .diagnostics-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            z-index: 9999;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            font-size: 20px;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .diagnostics-button:hover {
+            transform: scale(1.1);
+        }
+        
         @keyframes fadeIn {
             from {
                 opacity: 0;
@@ -1093,8 +1139,11 @@
                             <button type="button" class="image-upload-toggle active" data-mode="url" onclick="toggleImageUploadMode('url')">
                                 <i class="fas fa-link"></i> URL ссылка
                             </button>
-                            <button type="button" class="image-upload-toggle" data-mode="file" onclick="toggleImageUploadMode('file')">
-                                <i class="fas fa-upload"></i> Загрузить файл
+                            <button type="button" class="image-upload-toggle" data-mode="server" onclick="toggleImageUploadMode('server')">
+                                <i class="fas fa-server"></i> На сервер
+                            </button>
+                            <button type="button" class="image-upload-toggle" data-mode="file" onclick="toggleImageUploadMode('file')" title="Встроить фото в базу (не рекомендуется для больших фото)">
+                                <i class="fas fa-database"></i> Встроить
                             </button>
                         </div>
                         
@@ -1103,12 +1152,36 @@
                             <input type="url" id="productImage" placeholder="https://example.com/image.jpg">
                         </div>
                         
-                        <!-- Поле для загрузки файла -->
+                        <!-- Поле для загрузки на сервер (рекомендуется) -->
+                        <div id="productImageServerWrapper" class="image-input-wrapper" style="display: none;">
+                            <input type="file" id="productImageServerFile" accept="image/*" style="display: none;" onchange="handleServerImageUpload(event)">
+                            <button type="button" id="serverUploadBtn" class="btn btn-secondary" onclick="document.getElementById('productImageServerFile').click()" style="width: 100%; margin-bottom: 10px;">
+                                <i class="fas fa-cloud-upload-alt"></i> Выбрать и загрузить на сервер
+                            </button>
+                            <div id="serverUploadProgress" style="display: none; margin-bottom: 10px;">
+                                <div style="background: #e5e7eb; border-radius: 4px; height: 8px; overflow: hidden;">
+                                    <div id="serverUploadProgressBar" style="background: var(--primary-color); height: 100%; width: 0%; transition: width 0.3s;"></div>
+                                </div>
+                                <small id="serverUploadStatus" style="color: var(--text-secondary);">Загрузка...</small>
+                            </div>
+                            <div id="productImageServerPreview" class="image-preview" style="display: none;">
+                                <img id="productImageServerPreviewImg" src="" alt="Предпросмотр">
+                                <button type="button" class="image-preview-remove" onclick="removeServerImagePreview()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Поле для встраивания файла (base64 - не рекомендуется) -->
                         <div id="productImageFileWrapper" class="image-input-wrapper" style="display: none;">
                             <input type="file" id="productImageFile" accept="image/*" style="display: none;" onchange="handleImageFileSelect(event)">
                             <button type="button" class="btn btn-secondary" onclick="document.getElementById('productImageFile').click()" style="width: 100%; margin-bottom: 10px;">
-                                <i class="fas fa-folder-open"></i> Выбрать файл
+                                <i class="fas fa-folder-open"></i> Выбрать файл (встроить)
                             </button>
+                            <small style="color: var(--warning-color); display: block; margin-bottom: 10px;">
+                                <i class="fas fa-exclamation-triangle"></i> 
+                                Встраивание base64 заполняет хранилище! Используйте "На сервер".
+                            </small>
                             <div id="productImagePreview" class="image-preview" style="display: none;">
                                 <img id="productImagePreviewImg" src="" alt="Предпросмотр">
                                 <button type="button" class="image-preview-remove" onclick="removeImagePreview()">
@@ -2609,14 +2682,16 @@
         // ФУНКЦИИ ДЛЯ ЗАГРУЗКИ ИЗОБРАЖЕНИЙ
         // ============================================
         
-        let currentImageMode = 'url'; // 'url' или 'file'
+        let currentImageMode = 'url'; // 'url', 'server' или 'file'
         let uploadedImageBase64 = null;
+        let uploadedServerUrl = null; // URL загруженного на сервер фото
         
         // Делаем переменные доступными глобально
         window.currentImageMode = currentImageMode;
         window.uploadedImageBase64 = uploadedImageBase64;
+        window.uploadedServerUrl = uploadedServerUrl;
         
-        // Переключение между URL и загрузкой файла
+        // Переключение между режимами загрузки
         function toggleImageUploadMode(mode) {
             currentImageMode = mode;
             window.currentImageMode = mode;
@@ -2631,22 +2706,180 @@
             
             // Показываем/скрываем соответствующие поля
             const urlWrapper = document.getElementById('productImageUrlWrapper');
+            const serverWrapper = document.getElementById('productImageServerWrapper');
             const fileWrapper = document.getElementById('productImageFileWrapper');
             
+            // Скрываем все
+            if (urlWrapper) urlWrapper.style.display = 'none';
+            if (serverWrapper) serverWrapper.style.display = 'none';
+            if (fileWrapper) fileWrapper.style.display = 'none';
+            
+            // Показываем нужное
             if (mode === 'url') {
-                urlWrapper.style.display = 'block';
-                fileWrapper.style.display = 'none';
-                // Очищаем загруженное изображение
+                if (urlWrapper) urlWrapper.style.display = 'block';
+                // Очищаем другие режимы
                 uploadedImageBase64 = null;
                 window.uploadedImageBase64 = null;
+                uploadedServerUrl = null;
+                window.uploadedServerUrl = null;
                 removeImagePreview();
-            } else {
-                urlWrapper.style.display = 'none';
-                fileWrapper.style.display = 'block';
-                // Очищаем URL поле
+                removeServerImagePreview();
+            } else if (mode === 'server') {
+                if (serverWrapper) serverWrapper.style.display = 'block';
+                // Очищаем другие режимы
+                uploadedImageBase64 = null;
+                window.uploadedImageBase64 = null;
                 const urlInput = document.getElementById('productImage');
                 if (urlInput) urlInput.value = '';
+                removeImagePreview();
+            } else if (mode === 'file') {
+                if (fileWrapper) fileWrapper.style.display = 'block';
+                // Очищаем другие режимы
+                uploadedServerUrl = null;
+                window.uploadedServerUrl = null;
+                const urlInput = document.getElementById('productImage');
+                if (urlInput) urlInput.value = '';
+                removeServerImagePreview();
             }
+        }
+        
+        // Загрузка изображения на сервер
+        async function handleServerImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // Проверяем тип файла
+            if (!file.type.startsWith('image/')) {
+                alert('Пожалуйста, выберите файл изображения (JPG, PNG, GIF, WebP)');
+                return;
+            }
+            
+            // Проверяем размер файла (макс 10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                alert('Размер файла не должен превышать 10MB');
+                return;
+            }
+            
+            const progressBar = document.getElementById('serverUploadProgressBar');
+            const progressDiv = document.getElementById('serverUploadProgress');
+            const statusText = document.getElementById('serverUploadStatus');
+            const uploadBtn = document.getElementById('serverUploadBtn');
+            
+            // Показываем прогресс
+            if (progressDiv) progressDiv.style.display = 'block';
+            if (uploadBtn) uploadBtn.disabled = true;
+            if (statusText) statusText.textContent = 'Загрузка...';
+            
+            // Создаем FormData
+            const formData = new FormData();
+            formData.append('photo', file);
+            
+            try {
+                // Показываем фейковый прогресс
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += 5;
+                    if (progress > 90) progress = 90;
+                    if (progressBar) progressBar.style.width = progress + '%';
+                }, 100);
+                
+                // Отправляем на сервер (API endpoint)
+                const response = await fetch('api/upload-photo.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                clearInterval(progressInterval);
+                
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || 'Ошибка загрузки: ' + response.status);
+                }
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.error || 'Неизвестная ошибка');
+                }
+                
+                // Успех!
+                if (progressBar) progressBar.style.width = '100%';
+                if (statusText) statusText.textContent = 'Загружено!';
+                if (statusText) statusText.style.color = 'var(--success-color)';
+                
+                // Сохраняем URL
+                uploadedServerUrl = result.url;
+                window.uploadedServerUrl = result.url;
+                
+                // Показываем превью
+                showServerImagePreview(result.url);
+                
+                // Логируем
+                if (window.AdminLogger) {
+                    window.AdminLogger.log('success', 'Фото загружено на сервер', {
+                        filename: result.filename,
+                        size: result.size,
+                        width: result.width,
+                        height: result.height
+                    });
+                }
+                
+                // Скрываем прогресс через секунду
+                setTimeout(() => {
+                    if (progressDiv) progressDiv.style.display = 'none';
+                    if (uploadBtn) uploadBtn.disabled = false;
+                }, 1000);
+                
+            } catch (error) {
+                console.error('Ошибка загрузки:', error);
+                
+                if (progressBar) progressBar.style.width = '0%';
+                if (statusText) {
+                    statusText.textContent = 'Ошибка: ' + error.message;
+                    statusText.style.color = 'var(--danger-color)';
+                }
+                if (uploadBtn) uploadBtn.disabled = false;
+                
+                alert('Ошибка загрузки: ' + error.message);
+                
+                if (window.AdminLogger) {
+                    window.AdminLogger.log('error', 'Ошибка загрузки фото на сервер', { error: error.message });
+                }
+            }
+        }
+        
+        // Показ превью серверного изображения
+        function showServerImagePreview(imageSrc) {
+            const preview = document.getElementById('productImageServerPreview');
+            const previewImg = document.getElementById('productImageServerPreviewImg');
+            
+            if (preview && previewImg) {
+                previewImg.src = imageSrc;
+                preview.style.display = 'block';
+            }
+        }
+        
+        // Удаление превью серверного изображения
+        function removeServerImagePreview() {
+            const preview = document.getElementById('productImageServerPreview');
+            const fileInput = document.getElementById('productImageServerFile');
+            const progressBar = document.getElementById('serverUploadProgressBar');
+            const progressDiv = document.getElementById('serverUploadProgress');
+            const statusText = document.getElementById('serverUploadStatus');
+            const uploadBtn = document.getElementById('serverUploadBtn');
+            
+            if (preview) preview.style.display = 'none';
+            if (fileInput) fileInput.value = '';
+            if (progressBar) progressBar.style.width = '0%';
+            if (progressDiv) progressDiv.style.display = 'none';
+            if (statusText) {
+                statusText.textContent = 'Загрузка...';
+                statusText.style.color = '';
+            }
+            if (uploadBtn) uploadBtn.disabled = false;
+            
+            uploadedServerUrl = null;
+            window.uploadedServerUrl = null;
         }
         
         // Обработка выбора файла
@@ -2705,12 +2938,15 @@
             window.uploadedImageBase64 = null;
         }
         
-        // Получение изображения для сохранения (URL или base64)
+        // Получение изображения для сохранения (URL с сервера, URL вручную или base64)
         function getProductImage() {
             const mode = window.currentImageMode || currentImageMode;
             const base64 = window.uploadedImageBase64 || uploadedImageBase64;
+            const serverUrl = window.uploadedServerUrl || uploadedServerUrl;
             
-            if (mode === 'file' && base64) {
+            if (mode === 'server' && serverUrl) {
+                return serverUrl;
+            } else if (mode === 'file' && base64) {
                 return base64;
             } else {
                 const urlInput = document.getElementById('productImage');
@@ -2721,8 +2957,11 @@
         // Делаем функции доступными глобально
         window.toggleImageUploadMode = toggleImageUploadMode;
         window.handleImageFileSelect = handleImageFileSelect;
+        window.handleServerImageUpload = handleServerImageUpload;
         window.showImagePreview = showImagePreview;
+        window.showServerImagePreview = showServerImagePreview;
         window.removeImagePreview = removeImagePreview;
+        window.removeServerImagePreview = removeServerImagePreview;
         window.getProductImage = getProductImage;
         window.resetProductImageForm = resetProductImageForm;
 
@@ -2732,6 +2971,8 @@
             window.currentImageMode = 'url';
             uploadedImageBase64 = null;
             window.uploadedImageBase64 = null;
+            uploadedServerUrl = null;
+            window.uploadedServerUrl = null;
             
             // Сбрасываем переключатели
             document.querySelectorAll('.image-upload-toggle').forEach(btn => {
@@ -2741,20 +2982,33 @@
                 }
             });
             
-            // Показываем URL поле, скрываем файл
+            // Показываем URL поле, скрываем остальные
             const urlWrapper = document.getElementById('productImageUrlWrapper');
+            const serverWrapper = document.getElementById('productImageServerWrapper');
             const fileWrapper = document.getElementById('productImageFileWrapper');
             if (urlWrapper) urlWrapper.style.display = 'block';
+            if (serverWrapper) serverWrapper.style.display = 'none';
             if (fileWrapper) fileWrapper.style.display = 'none';
             
             // Очищаем поля
             const urlInput = document.getElementById('productImage');
             const fileInput = document.getElementById('productImageFile');
+            const serverFileInput = document.getElementById('productImageServerFile');
             if (urlInput) urlInput.value = '';
             if (fileInput) fileInput.value = '';
+            if (serverFileInput) serverFileInput.value = '';
             
             removeImagePreview();
+            removeServerImagePreview();
         }
     </script>
+    
+    <!-- Кнопка диагностики -->
+    <button class="diagnostics-button" onclick="showDiagnosticsModal()" title="Диагностика системы">
+        <i class="fas fa-stethoscope"></i>
+    </button>
+    
+    <!-- Утилиты для диагностики и очистки -->
+    <script src="admin-utils.js"></script>
 </body>
 </html>

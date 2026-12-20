@@ -275,6 +275,11 @@ class SiteAdmin {
     async handleProductSubmit(e) {
         e.preventDefault();
         
+        // Логирование начала операции (если доступно)
+        if (window.AdminLogger) {
+            window.AdminLogger.log('info', 'Начато сохранение товара');
+        }
+        
         const hasDiscountCheckbox = document.getElementById('productHasDiscount');
         const discountInput = document.getElementById('productDiscount');
         const popularInput = document.getElementById('productPopular');
@@ -296,6 +301,48 @@ class SiteAdmin {
         // Если изображение не указано, используем дефолтное
         if (!productImage) {
             productImage = 'images/image.png';
+        }
+        
+        // Проверяем размер изображения
+        let imageSizeKB = 0;
+        if (productImage.startsWith('data:image')) {
+            imageSizeKB = Math.round(productImage.length * 2 / 1024); // bytes to KB
+            
+            // Проверяем оставшееся место в хранилище
+            try {
+                let totalSize = 0;
+                for (let key in localStorage) {
+                    if (localStorage.hasOwnProperty(key)) {
+                        totalSize += localStorage[key].length * 2;
+                    }
+                }
+                const remainingMB = (5 * 1024 * 1024 - totalSize) / (1024 * 1024);
+                
+                if (imageSizeKB > 1500) { // > 1.5MB
+                    this.showNotification(
+                        `⚠️ Изображение очень большое (${imageSizeKB}KB). Это может вызвать проблемы с сохранением. ` +
+                        `Рекомендуется использовать URL внешнего хранилища.`, 
+                        'warning'
+                    );
+                    if (window.AdminLogger) {
+                        window.AdminLogger.log('warn', 'Большое изображение', { sizeKB: imageSizeKB });
+                    }
+                }
+                
+                if (remainingMB < 1) {
+                    this.showNotification(
+                        `❌ Ошибка! В хранилище осталось только ${remainingMB.toFixed(1)}MB. ` +
+                        `Очистите старые товары с фото или используйте URL изображений.`, 
+                        'error'
+                    );
+                    if (window.AdminLogger) {
+                        window.AdminLogger.log('error', 'Недостаточно места в localStorage', { remainingMB });
+                    }
+                    return;
+                }
+            } catch (storageError) {
+                console.warn('Не удалось проверить размер хранилища:', storageError);
+            }
         }
         
         // Вариант без Firebase Storage:
@@ -324,87 +371,128 @@ class SiteAdmin {
             return;
         }
 
-        // Проверяем, редактируем ли мы существующий товар
-        if (this.editingProductId !== null) {
-            // Обновляем существующий товар
-            const productIndex = this.products.findIndex(p => p.id === this.editingProductId);
-            if (productIndex !== -1) {
-                const existingProduct = this.products[productIndex];
-                // Сохраняем оригинальные id и createdAt
-                this.products[productIndex] = {
-                    ...existingProduct,
+        try {
+            // Проверяем, редактируем ли мы существующий товар
+            if (this.editingProductId !== null) {
+                // Обновляем существующий товар
+                const productIndex = this.products.findIndex(p => p.id === this.editingProductId);
+                if (productIndex !== -1) {
+                    const existingProduct = this.products[productIndex];
+                    // Сохраняем оригинальные id и createdAt
+                    this.products[productIndex] = {
+                        ...existingProduct,
+                        ...productData,
+                        id: existingProduct.id,
+                        createdAt: existingProduct.createdAt,
+                        updatedAt: new Date().toISOString()
+                    };
+                    
+                    this.showNotification('Товар успешно обновлен', 'success');
+                } else {
+                    this.showNotification('Товар не найден', 'error');
+                    this.resetProductForm();
+                    return;
+                }
+            } else {
+                // Добавляем новый товар с простой последовательной нумерацией
+                const maxId = this.products.reduce((max, p) => {
+                    const n = parseInt(p.id, 10);
+                    return (!isNaN(n) && n > max) ? n : max;
+                }, 0);
+                const product = {
                     ...productData,
-                    id: existingProduct.id,
-                    createdAt: existingProduct.createdAt,
-                    updatedAt: new Date().toISOString()
+                    id: maxId + 1,
+                    createdAt: new Date().toISOString()
                 };
                 
-                this.showNotification('Товар успешно обновлен', 'success');
-            } else {
-                this.showNotification('Товар не найден', 'error');
-                this.resetProductForm();
-                return;
-            }
-        } else {
-            // Добавляем новый товар с простой последовательной нумерацией
-            const maxId = this.products.reduce((max, p) => {
-                const n = parseInt(p.id, 10);
-                return (!isNaN(n) && n > max) ? n : max;
-            }, 0);
-            const product = {
-                ...productData,
-                id: maxId + 1,
-                createdAt: new Date().toISOString()
-            };
-            
-            this.products.push(product);
-            this.showNotification('Товар успешно добавлен', 'success');
-            
-            // Обновляем фильтрованный список
-            if (this.searchQuery === '') {
-                this.filteredProducts = [...this.products];
-            } else {
-                // Перезапускаем поиск с текущим запросом
-                this.searchProducts(this.searchQuery);
-            }
-        }
-        
-        // Сохраняем локально (для офлайна)
-        this.saveProducts();
-
-        // Пытаемся сохранить/обновить товар в Firestore (если доступен)
-        const db = window.firebaseDB;
-        if (db) {
-            try {
-                const productToSave = this.editingProductId !== null
-                    ? this.products.find(p => p.id === this.editingProductId)
-                    : this.products[this.products.length - 1];
-
-                if (productToSave) {
-                    const docId = String(productToSave.id);
-                    await db.collection('products').doc(docId).set({
-                        ...productToSave,
-                        id: docId
-                    }, { merge: true });
+                this.products.push(product);
+                this.showNotification('Товар успешно добавлен', 'success');
+                
+                // Обновляем фильтрованный список
+                if (this.searchQuery === '') {
+                    this.filteredProducts = [...this.products];
+                } else {
+                    // Перезапускаем поиск с текущим запросом
+                    this.searchProducts(this.searchQuery);
                 }
-            } catch (cloudError) {
+            }
+            
+            // Сохраняем локально (для офлайна)
+            this.saveProducts();
+
+            // Пытаемся сохранить/обновить товар в Firestore (если доступен)
+            const db = window.firebaseDB;
+            if (db) {
+                try {
+                    const productToSave = this.editingProductId !== null
+                        ? this.products.find(p => p.id === this.editingProductId)
+                        : this.products[this.products.length - 1];
+
+                    if (productToSave) {
+                        const docId = String(productToSave.id);
+                        await db.collection('products').doc(docId).set({
+                            ...productToSave,
+                            id: docId
+                        }, { merge: true });
+                    }
+                } catch (cloudError) {
+                    console.warn('Firestore save error (non-critical):', cloudError);
+                    if (window.AdminLogger) {
+                        window.AdminLogger.log('warn', 'Ошибка сохранения в Firestore', { error: cloudError.message });
+                    }
+                    // Не прерываем выполнение — локальное сохранение уже выполнено
+                }
+            }
+            
+            // Синхронизируем с мобильным сайтом
+            if (window.MobileSync) {
+                try { 
+                    window.MobileSync.publish('products', this.products); 
+                } catch (error) {
+                    console.error('❌ Ошибка синхронизации товаров:', error);
+                    if (window.AdminLogger) {
+                        window.AdminLogger.log('error', 'Ошибка MobileSync', { error: error.message });
+                    }
+                }
+            }
+            
+            // Сбрасываем форму
+            this.resetProductForm();
+            
+            // Обновляем список
+            this.renderProductsList();
+            
+            if (window.AdminLogger) {
+                window.AdminLogger.log('success', 'Товар сохранен успешно', { 
+                    productId: this.editingProductId || this.products[this.products.length - 1]?.id,
+                    hasImage: productImage.startsWith('data:image') || productImage.includes('http')
+                });
+            }
+            
+        } catch (error) {
+            console.error('❌ Ошибка сохранения товара:', error);
+            
+            let errorMessage = 'Ошибка сохранения товара';
+            
+            // Диагностика типичных ошибок
+            if (error.name === 'QuotaExceededError') {
+                errorMessage = '❌ Хранилище переполнено! Удалите старые товары с фото или используйте URL вместо загрузки файлов.';
+            } else if (error.message && error.message.includes('exceeded')) {
+                errorMessage = '❌ Превышен лимит хранилища. localStorage заполнен.';
+            } else if (error.message) {
+                errorMessage = `❌ Ошибка: ${error.message}`;
+            }
+            
+            this.showNotification(errorMessage, 'error');
+            
+            if (window.AdminLogger) {
+                window.AdminLogger.log('error', 'Критическая ошибка сохранения товара', { 
+                    error: error.message,
+                    name: error.name,
+                    stack: error.stack?.substring(0, 500)
+                });
             }
         }
-        
-        // Синхронизируем с мобильным сайтом
-        if (window.MobileSync) {
-            try { 
-                window.MobileSync.publish('products', this.products); 
-            } catch (error) {
-                console.error('❌ Ошибка синхронизации товаров:', error);
-            }
-        }
-        
-        // Сбрасываем форму
-        this.resetProductForm();
-        
-        // Обновляем список
-        this.renderProductsList();
     }
 
     handleCategorySubmit(e) {
@@ -993,7 +1081,7 @@ class SiteAdmin {
             
             // Встроенные настройки по умолчанию
             const defaultTelegramSettings = {
-                botToken: '8245458368:AAH_R_1cDuu3zygLCJSuqkn-shHL87PVC1o',
+                botToken: 'YOUR_BOT_TOKEN_HERE',
                 chatId: '5214842448'
             };
             
@@ -1672,12 +1760,12 @@ class SiteAdmin {
         document.getElementById('productStock').value = product.stock || product.quantity_in_stock || 0;
         document.getElementById('productDescription').value = product.description || '';
         
-        // Обрабатываем изображение (URL или base64)
+        // Обрабатываем изображение (URL с сервера, внешний URL или base64)
         const imageValue = product.image || product.image_url || '';
         if (imageValue) {
             // Проверяем, является ли это base64 изображением
             if (imageValue.startsWith('data:image/')) {
-                // Это base64 - переключаемся на режим файла и показываем предпросмотр
+                // Это base64 - переключаемся на режим встраивания и показываем предпросмотр
                 if (typeof window.toggleImageUploadMode === 'function') {
                     window.toggleImageUploadMode('file');
                 }
@@ -1691,8 +1779,23 @@ class SiteAdmin {
                         }
                     }, 100);
                 }
+            } else if (imageValue.includes('/photos/') || imageValue.includes('upload-photo.php')) {
+                // Это URL с нашего сервера - используем режим сервера
+                if (typeof window.toggleImageUploadMode === 'function') {
+                    window.toggleImageUploadMode('server');
+                }
+                // Сохраняем URL как загруженный на сервер
+                if (typeof window !== 'undefined') {
+                    window.uploadedServerUrl = imageValue;
+                    // Показываем предпросмотр после небольшой задержки
+                    setTimeout(() => {
+                        if (typeof window.showServerImagePreview === 'function') {
+                            window.showServerImagePreview(imageValue);
+                        }
+                    }, 100);
+                }
             } else {
-                // Это URL - используем режим URL
+                // Это внешний URL - используем режим URL
                 if (typeof window.toggleImageUploadMode === 'function') {
                     window.toggleImageUploadMode('url');
                 }

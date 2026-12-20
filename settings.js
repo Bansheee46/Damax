@@ -1496,11 +1496,18 @@ function lockBrandingToStaticText() {
  * @returns {Array} Массив методов оплаты
  */
 function getAvailablePaymentMethods() {
-  // Возвращаем статические методы оплаты
   return window.STATIC_PAYMENT_METHODS || [
     { value: 'card', label: 'Банковская карта' },
     { value: 'cash', label: 'Наличными при получении' },
     { value: 'online', label: 'Онлайн-оплата' }
+  ];
+}
+
+function getAvailableDeliveryMethods() {
+  return window.STATIC_DELIVERY_METHODS || [
+    { value: 'courier', label: 'Курьер' },
+    { value: 'pickup', label: 'Самовывоз' },
+    { value: 'post', label: 'Почта' }
   ];
 }
 

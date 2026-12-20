@@ -323,10 +323,9 @@ const addToCartFunction = function(productId, title, price, image) {
 };
 
 // Экспортируем функцию с защитой от перезаписи
-if (typeof window.addToCart === 'undefined' || typeof window.addToCart !== 'function') {
-  window.addToCart = addToCartFunction;
+if (typeof window.addToCart === 'function') {
+  // already defined (e.g. by checkout.js or another module) — keep existing
 } else {
-  console.warn('⚠️ window.addToCart уже существует, перезаписываем:', typeof window.addToCart);
   window.addToCart = addToCartFunction;
 }
 
@@ -1372,37 +1371,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.head.appendChild(style);
   }
 
-  // Filter products
-  categoryButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      const category = button.getAttribute('data-category');
-      
-      // Update active state
-      categoryButtons.forEach(btn => btn.classList.remove('active'));
-      button.classList.add('active');
-      
-      // Add animation to the active button
-      button.classList.add('pulse');
-      setTimeout(() => button.classList.remove('pulse'), 500);
-      
-      // Filter products
-      productCards.forEach(card => {
-        const cardCategory = card.getAttribute('data-category');
-        
-        if (category === 'all' || cardCategory === category) {
-          card.style.display = 'block';
-          setTimeout(() => {
-            card.classList.add('visible');
-          }, 100);
-        } else {
-          card.classList.remove('visible');
-          setTimeout(() => {
-            card.style.display = 'none';
-          }, 300);
-        }
-      });
-    });
-  });
+  // Filter products — moved to catalog.js / product-search.js
 
   // Search functionality - УДАЛЕНО, теперь используется модуль product-search.js
 
